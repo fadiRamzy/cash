@@ -6480,6 +6480,16 @@
       "lastSeen": "2026-11-29T12:41:32.726Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "وتلل. ىا.  اتهنيمو   وتتتااcvgffgggg",
+      "deviceId": "6a81bbda-1563-460e-aca5-392e1b214de8",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-11-29T12:42:28.062Z",
+      "lastSeen": "2026-11-29T12:42:28.062Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
