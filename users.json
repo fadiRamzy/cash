@@ -2422,5 +2422,9 @@
   "سوائل": {
     "status": "blocked",
     "createdAt": "2026-11-29T11:13:04.552Z"
+  },
+  "جامع": {
+    "status": "blocked",
+    "createdAt": "2026-11-29T11:13:28.861Z"
   }
 }
