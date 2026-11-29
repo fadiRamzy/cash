@@ -2602,5 +2602,9 @@
   "gvvv": {
     "status": "blocked",
     "createdAt": "2026-11-29T12:10:13.445Z"
+  },
+  "hesham.arafa@cash-eg.org": {
+    "status": "allowed",
+    "createdAt": "2026-11-29T12:38:48.017Z"
   }
 }
