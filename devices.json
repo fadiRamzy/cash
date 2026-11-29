@@ -5580,6 +5580,16 @@
       "lastSeen": "2026-11-29T10:57:01.551Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "جججخ اله4ه٧٦",
+      "deviceId": "8ccd9b89-8040-4d78-83d2-1a92a0523aef",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-11-29T10:58:00.249Z",
+      "lastSeen": "2026-11-29T10:58:00.249Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
