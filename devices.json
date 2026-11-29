@@ -6710,6 +6710,16 @@
       "lastSeen": "2026-11-29T13:59:38.703Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "Mohamed.mahmoud@cash-eg.org",
+      "deviceId": "ac6b9b9d-5421-4081-90eb-a19740529e56",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-11-29T14:27:36.217Z",
+      "lastSeen": "2026-11-29T14:27:36.217Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
