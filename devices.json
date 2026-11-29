@@ -6290,6 +6290,16 @@
       "lastSeen": "2026-11-29T11:22:47.203Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "رامىمع",
+      "deviceId": "8ccd9b89-8040-4d78-83d2-1a92a0523aef",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-11-29T11:23:14.059Z",
+      "lastSeen": "2026-11-29T11:23:14.059Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
