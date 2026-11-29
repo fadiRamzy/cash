@@ -6260,6 +6260,16 @@
       "lastSeen": "2026-11-29T11:21:33.123Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "‏hesham12",
+      "deviceId": "5a0c3b4e-78bc-47dd-a267-1d4a2cce64b3",
+      "deviceType": "Mobile",
+      "browser": "Safari",
+      "firstSeen": "2026-11-29T11:21:47.968Z",
+      "lastSeen": "2026-11-29T11:21:47.968Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
