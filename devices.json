@@ -6430,6 +6430,16 @@
       "lastSeen": "2026-11-29T12:06:07.604Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "وتلل. ىا.  اتهنيمو   وتتتاا",
+      "deviceId": "6a81bbda-1563-460e-aca5-392e1b214de8",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-11-29T12:06:34.058Z",
+      "lastSeen": "2026-11-29T12:06:34.058Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
