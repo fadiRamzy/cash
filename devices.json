@@ -5460,6 +5460,16 @@
       "lastSeen": "2026-11-29T10:52:13.320Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "محمورهيمبر",
+      "deviceId": "8ccd9b89-8040-4d78-83d2-1a92a0523aef",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-11-29T10:52:22.662Z",
+      "lastSeen": "2026-11-29T10:52:22.662Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
