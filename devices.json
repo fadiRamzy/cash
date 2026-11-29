@@ -6200,6 +6200,16 @@
       "lastSeen": "2026-11-29T11:19:39.188Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "يوسف عزيز",
+      "deviceId": "8ccd9b89-8040-4d78-83d2-1a92a0523aef",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-11-29T11:19:46.479Z",
+      "lastSeen": "2026-11-29T11:19:46.479Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
