@@ -6180,6 +6180,16 @@
       "lastSeen": "2026-11-29T11:19:10.035Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "يوسف",
+      "deviceId": "8ccd9b89-8040-4d78-83d2-1a92a0523aef",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-11-29T11:19:22.975Z",
+      "lastSeen": "2026-11-29T11:19:22.975Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
