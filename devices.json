@@ -5390,6 +5390,16 @@
       "lastSeen": "2026-11-29T10:49:17.575Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "Mohamed galal67777000",
+      "deviceId": "220366f0-9f5a-4cee-a96a-01058171730d",
+      "deviceType": "Mobile",
+      "browser": "Samsung Internet",
+      "firstSeen": "2026-11-29T10:49:21.521Z",
+      "lastSeen": "2026-11-29T10:49:21.521Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
