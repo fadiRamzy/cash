@@ -5870,6 +5870,16 @@
       "lastSeen": "2026-11-29T11:08:25.302Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "bdhdhrhdgrvev‏heshamمااا",
+      "deviceId": "fc078265-1835-48d8-8899-a500265e5f4f",
+      "deviceType": "Mobile",
+      "browser": "Safari",
+      "firstSeen": "2026-11-29T11:08:50.867Z",
+      "lastSeen": "2026-11-29T11:08:50.867Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
