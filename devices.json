@@ -6680,6 +6680,16 @@
       "lastSeen": "2026-11-29T13:53:58.369Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "waelrade389@gmaiةاl.com",
+      "deviceId": "6a81bbda-1563-460e-aca5-392e1b214de8",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-11-29T13:56:15.840Z",
+      "lastSeen": "2026-11-29T13:56:15.840Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
