@@ -1218,8 +1218,8 @@
       "browser": "Chrome",
       "firstSeen": "2026-09-29T08:48:13.255Z",
       "lastSeen": "2026-09-29T08:48:13.255Z",
-      "status": "enabled",
-      "enabled": true
+      "status": "disabled",
+      "enabled": false
     },
     {
       "username": "ابانوب ناشد",
