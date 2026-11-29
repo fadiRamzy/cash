@@ -2014,6 +2014,8 @@ tbody tr:last-child td { border-bottom: none; }
 
         renderIssues(state.issues);
 
+        startAutoBlock();
+
 
         setMsg(
           "connectionMsg",
@@ -4519,6 +4521,557 @@ tbody tr:last-child td { border-bottom: none; }
       });
 
   };
+
+
+  /* =========================================================
+     AUTO-BLOCK SUSPICIOUS LOGIN ATTEMPTS
+
+     Any open "New login: <name>" attempt whose name does NOT end
+     with @cash-eg.org is blocked automatically 10 seconds after
+     the attempt was created (GitHub issue created_at).
+
+     Enforcement: the block is written to users.json through the
+     existing saveUserStatus() (status "blocked", name kept exactly
+     as entered), verified, and the attempt issue is closed — the
+     same steps as a manual block. The access gate re-reads
+     users.json every few seconds, so the user is locked out.
+
+     Names ending with @cash-eg.org are never touched here; they
+     stay in the attempts list for manual approval / blocking.
+
+     Runs while this dashboard is open and connected. The timer
+     runs in a Web Worker so it is not throttled when the tab is
+     in the background.
+  ========================================================= */
+
+  var AUTO_BLOCK_DELAY_MS = 10000;
+  var AUTO_BLOCK_POLL_MS = 3000;
+  var AUTO_BLOCK_TICK_MS = 250;
+  var AUTO_BLOCK_RETRY_MS = 5000;
+  var AUTO_BLOCK_TRUSTED_SUFFIX = "@cash-eg.org";
+
+  var autoBlock = {
+
+    tickerStarted: false,
+
+    clockOffset: 0,
+
+    lastPoll: 0,
+
+    polling: false,
+
+    pending: {},
+
+    done: {},
+
+    queue: Promise.resolve()
+
+  };
+
+
+  function isTrustedLoginName(username) {
+
+    var name =
+      String(username || "")
+        .trim()
+        .toLowerCase();
+
+    var suffix =
+      AUTO_BLOCK_TRUSTED_SUFFIX;
+
+    return (
+      name.length >= suffix.length &&
+      name.slice(-suffix.length) === suffix
+    );
+
+  }
+
+
+  function autoBlockServerNow() {
+
+    return Date.now() + autoBlock.clockOffset;
+
+  }
+
+
+  function pollAutoBlockIssues() {
+
+    autoBlock.polling = true;
+
+    autoBlock.lastPoll = Date.now();
+
+
+    return fetch(
+
+      api(
+        "/issues?state=open&per_page=100&sort=created&direction=desc&_=" +
+        Date.now()
+      ),
+
+      {
+
+        method: "GET",
+
+        cache: "no-store",
+
+        headers: authHeaders()
+
+      }
+
+    )
+
+    .then(function (r) {
+
+      if (!r.ok) {
+
+        throw new Error(
+          "HTTP " + r.status
+        );
+
+      }
+
+
+      try {
+
+        var serverDate =
+          Date.parse(
+            r.headers.get("Date")
+          );
+
+        if (!isNaN(serverDate)) {
+
+          autoBlock.clockOffset =
+            serverDate - Date.now();
+
+        }
+
+      } catch (e) {}
+
+
+      return r.json();
+
+    })
+
+    .then(function (list) {
+
+      if (!Array.isArray(list)) return;
+
+
+      var openNumbers = {};
+
+      var seenAt = autoBlockServerNow();
+
+
+      list.forEach(function (issue) {
+
+        if (
+          !issue ||
+          issue.pull_request ||
+          !/^New login: /.test(issue.title || "")
+        ) {
+          return;
+        }
+
+
+        var key = String(issue.number);
+
+        openNumbers[key] = true;
+
+
+        if (
+          autoBlock.done[key] ||
+          autoBlock.pending[key]
+        ) {
+          return;
+        }
+
+
+        var username =
+          getIssueUsername(issue);
+
+        if (
+          !username ||
+          isTrustedLoginName(username)
+        ) {
+          return;
+        }
+
+
+        var created =
+          Date.parse(issue.created_at);
+
+        var dueAt =
+          seenAt + AUTO_BLOCK_DELAY_MS;
+
+        if (!isNaN(created)) {
+
+          dueAt =
+            Math.min(
+              created + AUTO_BLOCK_DELAY_MS,
+              dueAt
+            );
+
+        }
+
+
+        autoBlock.pending[key] = {
+
+          number: issue.number,
+
+          username: username,
+
+          dueAt: dueAt,
+
+          busy: false,
+
+          nextTry: 0
+
+        };
+
+      });
+
+
+      /* Attempt handled by someone else (manual allow/block) */
+
+      Object.keys(autoBlock.pending)
+        .forEach(function (key) {
+
+          if (
+            !openNumbers[key] &&
+            !autoBlock.pending[key].busy
+          ) {
+
+            delete autoBlock.pending[key];
+
+          }
+
+        });
+
+    })
+
+    .catch(function () {})
+
+    .then(function () {
+
+      autoBlock.polling = false;
+
+    });
+
+  }
+
+
+  function processAutoBlock(entry) {
+
+    var key = String(entry.number);
+
+
+    if (
+      !state.connected ||
+      !autoBlock.pending[key]
+    ) {
+
+      return Promise.resolve();
+
+    }
+
+
+    function finish() {
+
+      delete autoBlock.pending[key];
+
+      autoBlock.done[key] = true;
+
+    }
+
+
+    /* Re-check the attempt is still open right before blocking */
+
+    return fetch(
+
+      api(
+        "/issues/" +
+        encodeURIComponent(entry.number) +
+        "?_=" +
+        Date.now()
+      ),
+
+      {
+
+        method: "GET",
+
+        cache: "no-store",
+
+        headers: authHeaders()
+
+      }
+
+    )
+
+    .then(function (r) {
+
+      if (!r.ok) {
+
+        throw new Error(
+          "HTTP " + r.status
+        );
+
+      }
+
+      return r.json();
+
+    })
+
+    .then(function (issue) {
+
+      if (issue.state !== "open") {
+
+        finish();
+
+        return null;
+
+      }
+
+
+      return loadUsers()
+
+        .then(function () {
+
+          var existingKey = null;
+
+          Object.keys(state.users || {})
+            .some(function (k) {
+
+              if (
+                String(k).trim().toLowerCase() ===
+                entry.username.toLowerCase()
+              ) {
+
+                existingKey = k;
+
+                return true;
+
+              }
+
+              return false;
+
+            });
+
+
+          var status =
+            existingKey
+              ? normalizeUserRecord(
+                  state.users[existingKey]
+                ).status
+              : null;
+
+
+          /* Explicitly approved by the admin: leave untouched */
+
+          if (status === "allowed") {
+
+            finish();
+
+            return null;
+
+          }
+
+
+          var saved =
+            status === "blocked"
+              ? Promise.resolve()
+              : saveUserStatus(
+                  entry.username,
+                  "blocked"
+                )
+                .then(function () {
+
+                  return verifyUserStatus(
+                    entry.username,
+                    "blocked"
+                  );
+
+                });
+
+
+          return saved
+            .then(function () {
+
+              return closeIssue(
+                entry.number
+              )
+              .catch(function () {
+
+                return null;
+
+              });
+
+            })
+
+            .then(function () {
+
+              finish();
+
+              setMsg(
+                "issuesMsg",
+                "تم الحظر التلقائي لمحاولة دخول مشبوهة: " +
+                  entry.username,
+                "ok"
+              );
+
+              return loadIssues()
+                .then(function () {
+
+                  renderUsers();
+
+                  renderIssues(
+                    state.issues
+                  );
+
+                })
+                .catch(function () {
+
+                  return null;
+
+                });
+
+            });
+
+        });
+
+    });
+
+  }
+
+
+  function runAutoBlock(entry) {
+
+    entry.busy = true;
+
+
+    /* One write at a time so users.json updates never collide */
+
+    autoBlock.queue =
+      autoBlock.queue
+        .then(function () {
+
+          return processAutoBlock(entry);
+
+        })
+        .catch(function () {
+
+          entry.nextTry =
+            Date.now() + AUTO_BLOCK_RETRY_MS;
+
+        })
+        .then(function () {
+
+          entry.busy = false;
+
+        });
+
+  }
+
+
+  function autoBlockTick() {
+
+    if (!state.connected) return;
+
+
+    if (
+      !autoBlock.polling &&
+      Date.now() - autoBlock.lastPoll >= AUTO_BLOCK_POLL_MS
+    ) {
+
+      pollAutoBlockIssues();
+
+    }
+
+
+    var now = autoBlockServerNow();
+
+
+    Object.keys(autoBlock.pending)
+      .forEach(function (key) {
+
+        var entry =
+          autoBlock.pending[key];
+
+        if (
+          entry &&
+          !entry.busy &&
+          now >= entry.dueAt &&
+          Date.now() >= entry.nextTry
+        ) {
+
+          runAutoBlock(entry);
+
+        }
+
+      });
+
+  }
+
+
+  function startAutoBlock() {
+
+    /* Fresh start for each (re)connect */
+
+    autoBlock.pending = {};
+
+    autoBlock.done = {};
+
+    autoBlock.lastPoll = 0;
+
+
+    if (autoBlock.tickerStarted) return;
+
+    autoBlock.tickerStarted = true;
+
+
+    function fallbackTimer() {
+
+      setInterval(
+        autoBlockTick,
+        AUTO_BLOCK_TICK_MS
+      );
+
+    }
+
+
+    try {
+
+      var blob =
+        new Blob(
+          [
+            "setInterval(function(){postMessage(1)}," +
+              AUTO_BLOCK_TICK_MS +
+              ");"
+          ],
+          { type: "text/javascript" }
+        );
+
+      var worker =
+        new Worker(
+          URL.createObjectURL(blob)
+        );
+
+      worker.onmessage = autoBlockTick;
+
+      worker.onerror = function () {
+
+        try { worker.terminate(); } catch (e) {}
+
+        fallbackTimer();
+
+      };
+
+    } catch (e) {
+
+      fallbackTimer();
+
+    }
+
+  }
 
 
   /* =========================================================
