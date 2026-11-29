@@ -5730,6 +5730,16 @@
       "lastSeen": "2026-11-29T11:04:29.390Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "‏Casa",
+      "deviceId": "fc078265-1835-48d8-8899-a500265e5f4f",
+      "deviceType": "Mobile",
+      "browser": "Safari",
+      "firstSeen": "2026-11-29T11:04:35.125Z",
+      "lastSeen": "2026-11-29T11:04:35.125Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
