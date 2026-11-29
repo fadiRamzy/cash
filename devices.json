@@ -6020,6 +6020,16 @@
       "lastSeen": "2026-11-29T11:13:24.439Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "‏cash12",
+      "deviceId": "8bf9e3f0-cf2d-457d-8fde-b076495ee69f",
+      "deviceType": "Mobile",
+      "browser": "Safari",
+      "firstSeen": "2026-11-29T11:13:30.102Z",
+      "lastSeen": "2026-11-29T11:13:30.102Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
