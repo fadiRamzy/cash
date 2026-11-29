@@ -5700,6 +5700,16 @@
       "lastSeen": "2026-11-29T11:03:25.542Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "‏h",
+      "deviceId": "fc078265-1835-48d8-8899-a500265e5f4f",
+      "deviceType": "Mobile",
+      "browser": "Safari",
+      "firstSeen": "2026-11-29T11:03:35.684Z",
+      "lastSeen": "2026-11-29T11:03:35.684Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
