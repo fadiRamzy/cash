@@ -6190,6 +6190,16 @@
       "lastSeen": "2026-11-29T11:19:22.975Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "‏sash",
+      "deviceId": "ee78c8d5-3ce1-4b86-8c37-16a05617fe18",
+      "deviceType": "Mobile",
+      "browser": "Safari",
+      "firstSeen": "2026-11-29T11:19:39.188Z",
+      "lastSeen": "2026-11-29T11:19:39.188Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
