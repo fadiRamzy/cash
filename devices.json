@@ -6660,6 +6660,16 @@
       "lastSeen": "2026-11-29T13:39:26.110Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "abdoabdo72777",
+      "deviceId": "a1500d90-71f8-4d22-9069-3da91a4d68b3",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-11-29T13:39:56.220Z",
+      "lastSeen": "2026-11-29T13:39:56.220Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
