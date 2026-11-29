@@ -6400,6 +6400,16 @@
       "lastSeen": "2026-11-29T12:04:14.613Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "وتللىااتهنيمو",
+      "deviceId": "6a81bbda-1563-460e-aca5-392e1b214de8",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-11-29T12:04:40.522Z",
+      "lastSeen": "2026-11-29T12:04:40.522Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
