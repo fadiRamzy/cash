@@ -6720,6 +6720,16 @@
       "lastSeen": "2026-11-29T14:27:36.217Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "على",
+      "deviceId": "8ccd9b89-8040-4d78-83d2-1a92a0523aef",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-11-29T14:31:01.660Z",
+      "lastSeen": "2026-11-29T14:31:01.660Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
