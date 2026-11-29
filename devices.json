@@ -5970,6 +5970,16 @@
       "lastSeen": "2026-11-29T11:11:32.494Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "‏Cash$&",
+      "deviceId": "fc078265-1835-48d8-8899-a500265e5f4f",
+      "deviceType": "Mobile",
+      "browser": "Safari",
+      "firstSeen": "2026-11-29T11:11:38.790Z",
+      "lastSeen": "2026-11-29T11:11:38.790Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
