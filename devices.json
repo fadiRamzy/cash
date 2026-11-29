@@ -6030,6 +6030,16 @@
       "lastSeen": "2026-11-29T11:13:30.102Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "جتمج",
+      "deviceId": "8ccd9b89-8040-4d78-83d2-1a92a0523aef",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-11-29T11:13:49.822Z",
+      "lastSeen": "2026-11-29T11:13:49.822Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
