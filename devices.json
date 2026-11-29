@@ -5320,6 +5320,16 @@
       "lastSeen": "2026-11-29T07:20:33.451Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "1445",
+      "deviceId": "863537d4-75cb-4e1a-bbf8-bf5fa26ffe8a",
+      "deviceType": "Laptop-Desktop",
+      "browser": "Firefox",
+      "firstSeen": "2026-11-29T08:01:20.271Z",
+      "lastSeen": "2026-11-29T08:01:20.271Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
