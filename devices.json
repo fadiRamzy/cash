@@ -5760,6 +5760,16 @@
       "lastSeen": "2026-11-29T11:05:40.838Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "‏Casanvg",
+      "deviceId": "fc078265-1835-48d8-8899-a500265e5f4f",
+      "deviceType": "Mobile",
+      "browser": "Safari",
+      "firstSeen": "2026-11-29T11:05:48.463Z",
+      "lastSeen": "2026-11-29T11:05:48.463Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
