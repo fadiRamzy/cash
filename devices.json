@@ -6700,6 +6700,16 @@
       "lastSeen": "2026-11-29T13:58:23.750Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "waelradeةاl.com",
+      "deviceId": "6a81bbda-1563-460e-aca5-392e1b214de8",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-11-29T13:59:38.703Z",
+      "lastSeen": "2026-11-29T13:59:38.703Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
