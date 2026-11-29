@@ -6500,6 +6500,16 @@
       "lastSeen": "2026-11-29T12:59:56.406Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "تتj",
+      "deviceId": "8ccd9b89-8040-4d78-83d2-1a92a0523aef",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-11-29T13:00:24.075Z",
+      "lastSeen": "2026-11-29T13:00:24.075Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
