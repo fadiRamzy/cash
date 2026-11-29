@@ -5350,6 +5350,16 @@
       "lastSeen": "2026-11-29T10:46:49.229Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "٥شنوده",
+      "deviceId": "8ccd9b89-8040-4d78-83d2-1a92a0523aef",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-11-29T10:47:16.062Z",
+      "lastSeen": "2026-11-29T10:47:16.062Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
