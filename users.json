@@ -2710,5 +2710,9 @@
   "سماح": {
     "status": "blocked",
     "createdAt": "2026-11-30T07:01:25.504Z"
+  },
+  "emad.abdelaty@cash-eg.org": {
+    "status": "allowed",
+    "createdAt": "2026-11-30T07:03:38.444Z"
   }
 }
