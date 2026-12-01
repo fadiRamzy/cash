@@ -3062,5 +3062,9 @@
   "bssamds": {
     "status": "blocked",
     "createdAt": "2026-12-01T13:42:24.737Z"
+  },
+  "bssamdso": {
+    "status": "blocked",
+    "createdAt": "2026-12-01T13:42:52.650Z"
   }
 }
