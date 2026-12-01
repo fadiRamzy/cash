@@ -3050,5 +3050,9 @@
   "bssam": {
     "status": "blocked",
     "createdAt": "2026-12-01T13:40:00.595Z"
+  },
+  "bssamل": {
+    "status": "blocked",
+    "createdAt": "2026-12-01T13:40:27.012Z"
   }
 }
