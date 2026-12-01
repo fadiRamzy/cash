@@ -6850,6 +6850,16 @@
       "lastSeen": "2026-12-01T12:59:36.416Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "خيرى",
+      "deviceId": "8ccd9b89-8040-4d78-83d2-1a92a0523aef",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-01T13:00:36.225Z",
+      "lastSeen": "2026-12-01T13:00:36.225Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
