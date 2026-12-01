@@ -3046,5 +3046,9 @@
   "علياء": {
     "status": "blocked",
     "createdAt": "2026-12-01T13:39:00.916Z"
+  },
+  "bssam": {
+    "status": "blocked",
+    "createdAt": "2026-12-01T13:40:00.595Z"
   }
 }
