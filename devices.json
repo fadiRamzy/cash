@@ -7320,6 +7320,16 @@
       "lastSeen": "2026-12-01T13:25:39.135Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "نادرشيه وسط",
+      "deviceId": "8ccd9b89-8040-4d78-83d2-1a92a0523aef",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-01T13:26:08.047Z",
+      "lastSeen": "2026-12-01T13:26:08.047Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
