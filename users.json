@@ -2974,5 +2974,9 @@
   "وافى": {
     "status": "blocked",
     "createdAt": "2026-12-01T13:30:46.121Z"
+  },
+  "وافى.": {
+    "status": "blocked",
+    "createdAt": "2026-12-01T13:31:12.188Z"
   }
 }
