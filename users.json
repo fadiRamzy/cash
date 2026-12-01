@@ -3054,5 +3054,9 @@
   "bssamل": {
     "status": "blocked",
     "createdAt": "2026-12-01T13:40:27.012Z"
+  },
+  "bssamd": {
+    "status": "blocked",
+    "createdAt": "2026-12-01T13:41:53.859Z"
   }
 }
