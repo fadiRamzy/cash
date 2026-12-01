@@ -6840,6 +6840,16 @@
       "lastSeen": "2026-11-30T10:33:00.779Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "استفانوس",
+      "deviceId": "8ccd9b89-8040-4d78-83d2-1a92a0523aef",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-01T12:59:36.416Z",
+      "lastSeen": "2026-12-01T12:59:36.416Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
