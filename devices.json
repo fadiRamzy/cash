@@ -7570,6 +7570,16 @@
       "lastSeen": "2026-12-01T13:37:27.692Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "ىخاطي",
+      "deviceId": "8ccd9b89-8040-4d78-83d2-1a92a0523aef",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-01T13:38:03.368Z",
+      "lastSeen": "2026-12-01T13:38:03.368Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
