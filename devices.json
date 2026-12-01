@@ -6960,6 +6960,16 @@
       "lastSeen": "2026-12-01T13:05:43.718Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "ريمونداااع",
+      "deviceId": "8ccd9b89-8040-4d78-83d2-1a92a0523aef",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-01T13:06:10.526Z",
+      "lastSeen": "2026-12-01T13:06:10.526Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
