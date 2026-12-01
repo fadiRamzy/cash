@@ -2982,5 +2982,9 @@
   "وافى.د": {
     "status": "blocked",
     "createdAt": "2026-12-01T13:31:37.628Z"
+  },
+  "غريب": {
+    "status": "blocked",
+    "createdAt": "2026-12-01T13:32:05.931Z"
   }
 }
