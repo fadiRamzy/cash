@@ -2946,5 +2946,9 @@
   "سيف": {
     "status": "blocked",
     "createdAt": "2026-12-01T13:27:14.845Z"
+  },
+  "سفين": {
+    "status": "blocked",
+    "createdAt": "2026-12-01T13:27:25.362Z"
   }
 }
