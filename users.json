@@ -2986,5 +2986,9 @@
   "غريب": {
     "status": "blocked",
     "createdAt": "2026-12-01T13:32:05.931Z"
+  },
+  "غريبار": {
+    "status": "blocked",
+    "createdAt": "2026-12-01T13:32:33.674Z"
   }
 }
