@@ -8010,6 +8010,16 @@
       "lastSeen": "2026-12-03T13:00:32.292Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "hesham.arafa@cash-eg.orghcc",
+      "deviceId": "84ed7784-615c-47c8-a3d0-00502a47797f",
+      "deviceType": "Mobile",
+      "browser": "Safari",
+      "firstSeen": "2026-12-03T13:00:43.338Z",
+      "lastSeen": "2026-12-03T13:00:43.338Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
