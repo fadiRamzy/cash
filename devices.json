@@ -7920,6 +7920,16 @@
       "lastSeen": "2026-12-03T12:34:48.941Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "ال تؤاتيتببة",
+      "deviceId": "3a7dcc0d-ce45-4b8e-833c-9c9b916c9cb2",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-03T12:35:32.137Z",
+      "lastSeen": "2026-12-03T12:35:32.137Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
