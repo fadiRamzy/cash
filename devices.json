@@ -7970,6 +7970,16 @@
       "lastSeen": "2026-12-03T12:57:32.019Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "hesham.arafa@cash-eg.or",
+      "deviceId": "84ed7784-615c-47c8-a3d0-00502a47797f",
+      "deviceType": "Mobile",
+      "browser": "Safari",
+      "firstSeen": "2026-12-03T12:58:47.021Z",
+      "lastSeen": "2026-12-03T12:58:47.021Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
