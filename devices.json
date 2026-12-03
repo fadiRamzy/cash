@@ -7800,6 +7800,16 @@
       "lastSeen": "2026-12-03T08:47:48.217Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "arefffff",
+      "deviceId": "a1500d90-71f8-4d22-9069-3da91a4d68b3",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-03T08:48:21.105Z",
+      "lastSeen": "2026-12-03T08:48:21.105Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
