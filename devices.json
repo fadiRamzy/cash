@@ -7690,6 +7690,16 @@
       "lastSeen": "2026-12-03T08:35:22.319Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "Abdo areff",
+      "deviceId": "a1500d90-71f8-4d22-9069-3da91a4d68b3",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-03T08:36:25.481Z",
+      "lastSeen": "2026-12-03T08:36:25.481Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
