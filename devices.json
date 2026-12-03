@@ -8000,6 +8000,16 @@
       "lastSeen": "2026-12-03T12:59:09.889Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "hhhhesham.arafa@cash-eg.org",
+      "deviceId": "84ed7784-615c-47c8-a3d0-00502a47797f",
+      "deviceType": "Mobile",
+      "browser": "Safari",
+      "firstSeen": "2026-12-03T13:00:32.292Z",
+      "lastSeen": "2026-12-03T13:00:32.292Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
