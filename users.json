@@ -3202,5 +3202,9 @@
   "hesham.arafa@cash-eg.or": {
     "status": "blocked",
     "createdAt": "2026-12-03T12:59:00.901Z"
+  },
+  "hesham.arafa@cash-eg": {
+    "status": "blocked",
+    "createdAt": "2026-12-03T12:59:15.581Z"
   }
 }
