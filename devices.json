@@ -8070,6 +8070,16 @@
       "lastSeen": "2026-12-04T15:18:23.671Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "gmalare.com",
+      "deviceId": "9d754871-a4fc-4080-8978-693ad980a4b7",
+      "deviceType": "Laptop-Desktop",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-04T15:20:03.832Z",
+      "lastSeen": "2026-12-04T15:20:03.832Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
