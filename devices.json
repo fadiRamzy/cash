@@ -8030,6 +8030,16 @@
       "lastSeen": "2026-12-03T15:20:01.915Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "abdooo",
+      "deviceId": "a1500d90-71f8-4d22-9069-3da91a4d68b3",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-04T05:16:41.930Z",
+      "lastSeen": "2026-12-04T05:16:41.930Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
