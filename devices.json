@@ -8080,6 +8080,16 @@
       "lastSeen": "2026-12-04T15:20:03.832Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "mahmoud.fouad",
+      "deviceId": "b24ca9ed-d8b2-4417-8495-a5edf7f20984",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-05T15:49:08.779Z",
+      "lastSeen": "2026-12-05T15:49:08.779Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
