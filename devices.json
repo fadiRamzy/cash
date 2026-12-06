@@ -8170,6 +8170,16 @@
       "lastSeen": "2026-12-06T12:21:54.424Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "أحمد",
+      "deviceId": "00b85476-d844-409f-9556-e94990acebac",
+      "deviceType": "Laptop-Desktop",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-06T12:23:05.820Z",
+      "lastSeen": "2026-12-06T12:23:05.820Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
