@@ -8740,6 +8740,16 @@
       "lastSeen": "2026-12-07T12:41:36.690Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "جججور",
+      "deviceId": "fd4806e6-0eb5-476d-bffb-fb8a1b43c1ea",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-07T12:42:01.317Z",
+      "lastSeen": "2026-12-07T12:42:01.317Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
