@@ -3610,5 +3610,9 @@
   "kerolloshanna": {
     "status": "blocked",
     "createdAt": "2026-12-07T13:02:25.061Z"
+  },
+  "wael.rady@cash-eg.org": {
+    "status": "allowed",
+    "createdAt": "2026-12-07T13:04:38.261Z"
   }
 }
