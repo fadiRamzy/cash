@@ -8300,6 +8300,16 @@
       "lastSeen": "2026-12-07T11:53:16.406Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "hassanN",
+      "deviceId": "fdb1240c-3c67-40ee-93c5-4da7e46aac66",
+      "deviceType": "Mobile",
+      "browser": "Firefox",
+      "firstSeen": "2026-12-07T11:56:17.714Z",
+      "lastSeen": "2026-12-07T11:56:17.714Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
