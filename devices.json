@@ -8910,6 +8910,16 @@
       "lastSeen": "2026-12-07T12:53:01.851Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "Wael rady",
+      "deviceId": "d44ed866-7349-42ee-a17f-1247274a9c54",
+      "deviceType": "Mobile",
+      "browser": "Firefox",
+      "firstSeen": "2026-12-07T12:54:52.664Z",
+      "lastSeen": "2026-12-07T12:54:52.664Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
