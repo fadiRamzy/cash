@@ -8980,6 +8980,16 @@
       "lastSeen": "2026-12-07T12:58:51.040Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "kerolloshanna2@gmail.com",
+      "deviceId": "678f2016-9403-40b2-9eb1-d12a89b3e3c6",
+      "deviceType": "Laptop-Desktop",
+      "browser": "Firefox",
+      "firstSeen": "2026-12-07T13:00:20.986Z",
+      "lastSeen": "2026-12-07T13:00:20.986Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
