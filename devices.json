@@ -8670,6 +8670,16 @@
       "lastSeen": "2026-12-07T12:39:23.360Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "الىىىبلل",
+      "deviceId": "d44ed866-7349-42ee-a17f-1247274a9c54",
+      "deviceType": "Mobile",
+      "browser": "Firefox",
+      "firstSeen": "2026-12-07T12:39:35.745Z",
+      "lastSeen": "2026-12-07T12:39:35.745Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
