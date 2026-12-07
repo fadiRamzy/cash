@@ -9090,6 +9090,16 @@
       "lastSeen": "2026-12-07T13:40:16.092Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "mahmoud.foua",
+      "deviceId": "b24ca9ed-d8b2-4417-8495-a5edf7f20984",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-07T14:16:02.337Z",
+      "lastSeen": "2026-12-07T14:16:02.337Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
