@@ -8270,6 +8270,16 @@
       "lastSeen": "2026-12-07T11:50:52.472Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "hassanrehab2021@gmail.coحمد",
+      "deviceId": "5b115a2b-0175-4d12-9d46-d229fe366d76",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-07T11:51:28.980Z",
+      "lastSeen": "2026-12-07T11:51:28.980Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
