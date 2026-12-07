@@ -8350,6 +8350,16 @@
       "lastSeen": "2026-12-07T12:01:08.962Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "hassanrehab.",
+      "deviceId": "5b115a2b-0175-4d12-9d46-d229fe366d76",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-07T12:02:03.204Z",
+      "lastSeen": "2026-12-07T12:02:03.204Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
