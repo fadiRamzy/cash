@@ -8220,6 +8220,16 @@
       "lastSeen": "2026-12-07T11:15:58.069Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "hassanrehab202",
+      "deviceId": "5b115a2b-0175-4d12-9d46-d229fe366d76",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-07T11:26:09.892Z",
+      "lastSeen": "2026-12-07T11:26:09.892Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
