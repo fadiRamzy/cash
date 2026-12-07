@@ -9010,6 +9010,16 @@
       "lastSeen": "2026-12-07T13:03:25.143Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "kerolos.hanna@cash-eg.org",
+      "deviceId": "678f2016-9403-40b2-9eb1-d12a89b3e3c6",
+      "deviceType": "Laptop-Desktop",
+      "browser": "Firefox",
+      "firstSeen": "2026-12-07T13:05:56.760Z",
+      "lastSeen": "2026-12-07T13:05:56.760Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
