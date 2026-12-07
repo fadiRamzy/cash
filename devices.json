@@ -8190,6 +8190,16 @@
       "lastSeen": "2026-12-07T09:19:22.098Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "peter ghaley",
+      "deviceId": "6c01fb9f-ff86-49d8-a4a5-22c70199bdc3",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-07T09:22:01.382Z",
+      "lastSeen": "2026-12-07T09:22:01.382Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
