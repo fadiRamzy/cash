@@ -9100,6 +9100,16 @@
       "lastSeen": "2026-12-07T14:16:02.337Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "ranafathalla96@gmail.com",
+      "deviceId": "2dfe3717-799f-4172-8181-acb432ca1f09",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-07T16:05:41.652Z",
+      "lastSeen": "2026-12-07T16:05:41.652Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
