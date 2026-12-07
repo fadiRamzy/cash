@@ -8950,6 +8950,16 @@
       "lastSeen": "2026-12-07T12:57:59.370Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "وائل راضيع255",
+      "deviceId": "04c75ccc-124f-4953-9e61-61e2467ea15c",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-07T12:58:13.088Z",
+      "lastSeen": "2026-12-07T12:58:13.088Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
