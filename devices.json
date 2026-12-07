@@ -8570,6 +8570,16 @@
       "lastSeen": "2026-12-07T12:32:44.955Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "جرجس جددر ا",
+      "deviceId": "fd4806e6-0eb5-476d-bffb-fb8a1b43c1ea",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-07T12:33:43.648Z",
+      "lastSeen": "2026-12-07T12:33:43.648Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
