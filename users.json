@@ -3618,5 +3618,9 @@
   "kerolos.hanna@cash-eg.org": {
     "status": "allowed",
     "createdAt": "2026-12-07T13:06:32.854Z"
+  },
+  "...................": {
+    "status": "blocked",
+    "createdAt": "2026-12-07T13:16:57.684Z"
   }
 }
