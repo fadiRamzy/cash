@@ -9130,6 +9130,16 @@
       "lastSeen": "2026-12-07T16:16:49.159Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "mahmoud.",
+      "deviceId": "b24ca9ed-d8b2-4417-8495-a5edf7f20984",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-07T21:57:50.064Z",
+      "lastSeen": "2026-12-07T21:57:50.064Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
