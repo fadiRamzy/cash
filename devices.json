@@ -8280,6 +8280,16 @@
       "lastSeen": "2026-12-07T11:51:28.980Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "ا",
+      "deviceId": "fdb1240c-3c67-40ee-93c5-4da7e46aac66",
+      "deviceType": "Mobile",
+      "browser": "Firefox",
+      "firstSeen": "2026-12-07T11:52:41.665Z",
+      "lastSeen": "2026-12-07T11:52:41.665Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
