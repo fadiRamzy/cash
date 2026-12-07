@@ -8430,6 +8430,16 @@
       "lastSeen": "2026-12-07T12:06:10.441Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "بييو",
+      "deviceId": "3da260f4-403a-402d-8d76-010d83d89cd5",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-07T12:06:22.005Z",
+      "lastSeen": "2026-12-07T12:06:22.005Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
