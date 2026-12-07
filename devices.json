@@ -9000,6 +9000,16 @@
       "lastSeen": "2026-12-07T13:02:04.798Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "wael.rady@cash-eg.org",
+      "deviceId": "04c75ccc-124f-4953-9e61-61e2467ea15c",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-07T13:03:25.143Z",
+      "lastSeen": "2026-12-07T13:03:25.143Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
