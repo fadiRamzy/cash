@@ -8340,6 +8340,16 @@
       "lastSeen": "2026-12-07T12:00:02.183Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "hassanN...",
+      "deviceId": "fdb1240c-3c67-40ee-93c5-4da7e46aac66",
+      "deviceType": "Mobile",
+      "browser": "Firefox",
+      "firstSeen": "2026-12-07T12:01:08.962Z",
+      "lastSeen": "2026-12-07T12:01:08.962Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
