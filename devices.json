@@ -8250,6 +8250,16 @@
       "lastSeen": "2026-12-07T11:27:20.608Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "hassanrehab2021@gmail.con",
+      "deviceId": "5b115a2b-0175-4d12-9d46-d229fe366d76",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-07T11:49:36.512Z",
+      "lastSeen": "2026-12-07T11:49:36.512Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
