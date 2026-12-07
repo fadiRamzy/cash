@@ -8410,6 +8410,16 @@
       "lastSeen": "2026-12-07T12:05:48.581Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": ".......التضا",
+      "deviceId": "5b115a2b-0175-4d12-9d46-d229fe366d76",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-07T12:05:57.226Z",
+      "lastSeen": "2026-12-07T12:05:57.226Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
