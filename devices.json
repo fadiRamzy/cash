@@ -8710,6 +8710,16 @@
       "lastSeen": "2026-12-07T12:40:45.835Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "waelrade38",
+      "deviceId": "6a81bbda-1563-460e-aca5-392e1b214de8",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-07T12:41:02.160Z",
+      "lastSeen": "2026-12-07T12:41:02.160Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
