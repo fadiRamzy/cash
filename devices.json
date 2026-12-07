@@ -9120,6 +9120,16 @@
       "lastSeen": "2026-12-07T16:08:11.960Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "Hassan.mohamed@cash-eg.org",
+      "deviceId": "2dd611a6-015a-4da4-bcfb-46b69488cd4d",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-07T16:16:49.159Z",
+      "lastSeen": "2026-12-07T16:16:49.159Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
