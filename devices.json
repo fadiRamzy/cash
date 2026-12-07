@@ -8820,6 +8820,16 @@
       "lastSeen": "2026-12-07T12:44:59.133Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "wael radeللا",
+      "deviceId": "04c75ccc-124f-4953-9e61-61e2467ea15c",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-07T12:45:30.811Z",
+      "lastSeen": "2026-12-07T12:45:30.811Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
