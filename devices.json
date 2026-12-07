@@ -8800,6 +8800,16 @@
       "lastSeen": "2026-12-07T12:43:37.552Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "wael radet",
+      "deviceId": "04c75ccc-124f-4953-9e61-61e2467ea15c",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-07T12:43:59.054Z",
+      "lastSeen": "2026-12-07T12:43:59.054Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
