@@ -10440,6 +10440,16 @@
       "lastSeen": "2026-12-08T13:55:17.015Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "peter.ghali@cash-eg.org",
+      "deviceId": "6c01fb9f-ff86-49d8-a4a5-22c70199bdc3",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-08T13:58:16.454Z",
+      "lastSeen": "2026-12-08T13:58:16.454Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
