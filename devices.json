@@ -10320,6 +10320,16 @@
       "lastSeen": "2026-12-08T13:47:25.320Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "amggad sameh",
+      "deviceId": "2f79e9c2-6d84-4c6d-be92-7b8ab2cb7a53",
+      "deviceType": "Mobile",
+      "browser": "Safari",
+      "firstSeen": "2026-12-08T13:48:38.902Z",
+      "lastSeen": "2026-12-08T13:48:38.902Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
