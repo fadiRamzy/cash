@@ -9720,6 +9720,16 @@
       "lastSeen": "2026-12-08T11:22:34.204Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "Ahmed2015@gmail.comبنك",
+      "deviceId": "dddb681a-e0ce-43d4-b0d5-e814e46beb63",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-08T11:23:38.756Z",
+      "lastSeen": "2026-12-08T11:23:38.756Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
