@@ -9360,6 +9360,16 @@
       "lastSeen": "2026-12-08T08:53:10.532Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "alaaaa",
+      "deviceId": "a1500d90-71f8-4d22-9069-3da91a4d68b3",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-08T08:53:39.932Z",
+      "lastSeen": "2026-12-08T08:53:39.932Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
