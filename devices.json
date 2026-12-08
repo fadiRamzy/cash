@@ -9340,6 +9340,16 @@
       "lastSeen": "2026-12-08T08:49:23.877Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "Flow",
+      "deviceId": "0b80bd11-500a-4804-9983-e8bf237146be",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-08T08:50:21.548Z",
+      "lastSeen": "2026-12-08T08:50:21.548Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
