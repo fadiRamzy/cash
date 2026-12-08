@@ -9860,6 +9860,16 @@
       "lastSeen": "2026-12-08T11:52:23.705Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "ggaber",
+      "deviceId": "64350a51-3b5f-44d1-bdee-ba5f8c835777",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-08T11:53:00.040Z",
+      "lastSeen": "2026-12-08T11:53:00.040Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
