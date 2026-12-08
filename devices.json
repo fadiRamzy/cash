@@ -9700,6 +9700,16 @@
       "lastSeen": "2026-12-08T11:21:03.061Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "Ahmed13@gmail.comبنك",
+      "deviceId": "dddb681a-e0ce-43d4-b0d5-e814e46beb63",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-08T11:21:23.987Z",
+      "lastSeen": "2026-12-08T11:21:23.987Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
