@@ -9780,6 +9780,16 @@
       "lastSeen": "2026-12-08T11:30:32.328Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "ahd7abmo8@gmail.com@gmail.com",
+      "deviceId": "dddb681a-e0ce-43d4-b0d5-e814e46beb63",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-08T11:32:59.275Z",
+      "lastSeen": "2026-12-08T11:32:59.275Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
