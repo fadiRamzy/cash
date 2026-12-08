@@ -10210,6 +10210,16 @@
       "lastSeen": "2026-12-08T13:27:56.443Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "mahmoud.fouad@",
+      "deviceId": "b24ca9ed-d8b2-4417-8495-a5edf7f20984",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-08T13:36:13.427Z",
+      "lastSeen": "2026-12-08T13:36:13.427Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
