@@ -9820,6 +9820,16 @@
       "lastSeen": "2026-12-08T11:37:09.095Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "Ahmed 12@gmail.com",
+      "deviceId": "dddb681a-e0ce-43d4-b0d5-e814e46beb63",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-08T11:37:58.942Z",
+      "lastSeen": "2026-12-08T11:37:58.942Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
