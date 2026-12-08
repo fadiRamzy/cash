@@ -9900,6 +9900,16 @@
       "lastSeen": "2026-12-08T11:54:02.063Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "gmalarefcom",
+      "deviceId": "9d754871-a4fc-4080-8978-693ad980a4b7",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-08T12:32:21.182Z",
+      "lastSeen": "2026-12-08T12:32:21.182Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
