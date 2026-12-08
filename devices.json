@@ -9980,6 +9980,16 @@
       "lastSeen": "2026-12-08T12:57:15.407Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "gmalaref@gmail.",
+      "deviceId": "9d754871-a4fc-4080-8978-693ad980a4b7",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-08T13:03:15.830Z",
+      "lastSeen": "2026-12-08T13:03:15.830Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
