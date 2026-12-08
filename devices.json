@@ -9590,6 +9590,16 @@
       "lastSeen": "2026-12-08T10:58:50.997Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "ahd3abm4@gmail.com",
+      "deviceId": "dddb681a-e0ce-43d4-b0d5-e814e46beb63",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-08T10:59:27.760Z",
+      "lastSeen": "2026-12-08T10:59:27.760Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
