@@ -11220,6 +11220,16 @@
       "lastSeen": "2026-12-09T11:15:14.713Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "divayك",
+      "deviceId": "945c8816-3096-4fc2-881f-e518e4f140dc",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-09T11:16:02.090Z",
+      "lastSeen": "2026-12-09T11:16:02.090Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
