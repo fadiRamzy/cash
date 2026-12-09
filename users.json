@@ -4474,5 +4474,9 @@
   "walid": {
     "status": "blocked",
     "createdAt": "2026-12-09T11:11:22.434Z"
+  },
+  "diva": {
+    "status": "blocked",
+    "createdAt": "2026-12-09T11:14:19.531Z"
   }
 }
