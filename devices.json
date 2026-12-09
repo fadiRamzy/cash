@@ -12050,6 +12050,16 @@
       "lastSeen": "2026-12-09T14:00:57.808Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "نتازتوزلاتععاتثصر ٦",
+      "deviceId": "fd4806e6-0eb5-476d-bffb-fb8a1b43c1ea",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-09T14:01:28.586Z",
+      "lastSeen": "2026-12-09T14:01:28.586Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
