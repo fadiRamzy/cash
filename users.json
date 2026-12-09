@@ -4470,5 +4470,9 @@
   "weelc": {
     "status": "blocked",
     "createdAt": "2026-12-09T11:10:53.648Z"
+  },
+  "walid": {
+    "status": "blocked",
+    "createdAt": "2026-12-09T11:11:22.434Z"
   }
 }
