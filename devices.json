@@ -11510,6 +11510,16 @@
       "lastSeen": "2026-12-09T11:46:58.064Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "محمودعبد الحافظ على",
+      "deviceId": "945c8816-3096-4fc2-881f-e518e4f140dc",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-09T11:47:42.658Z",
+      "lastSeen": "2026-12-09T11:47:42.658Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
