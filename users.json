@@ -4430,5 +4430,9 @@
   "وجدد /": {
     "status": "blocked",
     "createdAt": "2026-12-09T11:02:47.806Z"
+  },
+  "وجدد /i": {
+    "status": "blocked",
+    "createdAt": "2026-12-09T11:03:25.790Z"
   }
 }
