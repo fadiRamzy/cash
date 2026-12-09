@@ -11740,6 +11740,16 @@
       "lastSeen": "2026-12-09T13:40:03.020Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "Mahmoud alsaeed010166786512",
+      "deviceId": "b6cf9f35-7079-409c-a047-2d6b9e25dd1b",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-09T13:41:26.364Z",
+      "lastSeen": "2026-12-09T13:41:26.364Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
