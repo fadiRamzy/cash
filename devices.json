@@ -11120,6 +11120,16 @@
       "lastSeen": "2026-12-09T11:05:45.684Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "صوئيل",
+      "deviceId": "945c8816-3096-4fc2-881f-e518e4f140dc",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-09T11:06:52.628Z",
+      "lastSeen": "2026-12-09T11:06:52.628Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
