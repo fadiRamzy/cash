@@ -10460,6 +10460,16 @@
       "lastSeen": "2026-12-08T19:11:19.388Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": ".457",
+      "deviceId": "4bd09e38-fb39-4e9d-ae67-17a05f9d489f",
+      "deviceType": "Laptop-Desktop",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-09T07:17:05.371Z",
+      "lastSeen": "2026-12-09T07:17:05.371Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
