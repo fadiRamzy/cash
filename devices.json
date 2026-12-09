@@ -10580,6 +10580,16 @@
       "lastSeen": "2026-12-09T08:50:26.214Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "kimo",
+      "deviceId": "0f3ca945-6cbd-4f5c-b06f-2781565aab77",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-09T08:51:04.262Z",
+      "lastSeen": "2026-12-09T08:51:04.262Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
