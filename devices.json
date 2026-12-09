@@ -11930,6 +11930,16 @@
       "lastSeen": "2026-12-09T13:48:25.573Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "Mahmoudalsaeed55599",
+      "deviceId": "b6cf9f35-7079-409c-a047-2d6b9e25dd1b",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-09T13:48:44.330Z",
+      "lastSeen": "2026-12-09T13:48:44.330Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
