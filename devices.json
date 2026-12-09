@@ -11590,6 +11590,16 @@
       "lastSeen": "2026-12-09T13:17:34.871Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "mahm",
+      "deviceId": "b6cf9f35-7079-409c-a047-2d6b9e25dd1b",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-09T13:26:22.505Z",
+      "lastSeen": "2026-12-09T13:26:22.505Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
