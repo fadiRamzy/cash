@@ -4466,5 +4466,9 @@
   "weel": {
     "status": "blocked",
     "createdAt": "2026-12-09T11:10:09.062Z"
+  },
+  "weelc": {
+    "status": "blocked",
+    "createdAt": "2026-12-09T11:10:53.648Z"
   }
 }
