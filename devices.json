@@ -11030,6 +11030,16 @@
       "lastSeen": "2026-12-09T10:58:16.673Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "besomakram1@gmail.com",
+      "deviceId": "945c8816-3096-4fc2-881f-e518e4f140dc",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-09T10:58:53.543Z",
+      "lastSeen": "2026-12-09T10:58:53.543Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
