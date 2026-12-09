@@ -12070,6 +12070,16 @@
       "lastSeen": "2026-12-09T14:01:59.489Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "elshazlymohamed669@gma",
+      "deviceId": "0a892406-e247-450d-bca9-4c2929358695",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-09T14:30:15.628Z",
+      "lastSeen": "2026-12-09T14:30:15.628Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
