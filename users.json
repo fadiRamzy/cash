@@ -4346,5 +4346,9 @@
   "keros": {
     "status": "blocked",
     "createdAt": "2026-12-09T10:46:23.820Z"
+  },
+  "keroy": {
+    "status": "blocked",
+    "createdAt": "2026-12-09T10:47:25.880Z"
   }
 }
