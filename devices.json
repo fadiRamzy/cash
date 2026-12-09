@@ -10540,6 +10540,16 @@
       "lastSeen": "2026-12-09T08:48:12.550Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "مودمح",
+      "deviceId": "0f3ca945-6cbd-4f5c-b06f-2781565aab77",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-09T08:48:47.450Z",
+      "lastSeen": "2026-12-09T08:48:47.450Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
