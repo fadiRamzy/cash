@@ -10480,6 +10480,16 @@
       "lastSeen": "2026-12-09T07:21:50.469Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": ".باش",
+      "deviceId": "4bd09e38-fb39-4e9d-ae67-17a05f9d489f",
+      "deviceType": "Laptop-Desktop",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-09T07:22:42.848Z",
+      "lastSeen": "2026-12-09T07:22:42.848Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
