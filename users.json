@@ -4478,5 +4478,9 @@
   "diva": {
     "status": "blocked",
     "createdAt": "2026-12-09T11:14:19.531Z"
+  },
+  "divau": {
+    "status": "blocked",
+    "createdAt": "2026-12-09T11:15:13.929Z"
   }
 }
