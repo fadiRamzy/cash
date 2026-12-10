@@ -12980,6 +12980,16 @@
       "lastSeen": "2026-12-10T14:52:00.669Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "ahmed.ara111fa@cash-eg.org",
+      "deviceId": "a680c70b-53c6-41c6-8e29-40f7170afc5c",
+      "deviceType": "Laptop-Desktop",
+      "browser": "Firefox",
+      "firstSeen": "2026-12-10T14:47:25.891Z",
+      "lastSeen": "2026-12-10T14:47:25.891Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
