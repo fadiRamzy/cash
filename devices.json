@@ -12950,6 +12950,16 @@
       "lastSeen": "2026-12-10T14:46:42.436Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "Mohammed20الف",
+      "deviceId": "0a892406-e247-450d-bca9-4c2929358695",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-10T14:51:32.885Z",
+      "lastSeen": "2026-12-10T14:51:32.885Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
