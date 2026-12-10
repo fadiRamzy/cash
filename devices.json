@@ -12830,6 +12830,16 @@
       "lastSeen": "2026-12-10T14:45:53.369Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "elshazlymohamed669@2",
+      "deviceId": "0a892406-e247-450d-bca9-4c2929358695",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-10T14:46:35.523Z",
+      "lastSeen": "2026-12-10T14:46:35.523Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
