@@ -12570,6 +12570,16 @@
       "lastSeen": "2026-12-10T13:43:00.571Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "alaaaaaaaaaaaaaaaaaaaaddddxdddaddahhdgggddddffg",
+      "deviceId": "a1500d90-71f8-4d22-9069-3da91a4d68b3",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-10T13:45:08.759Z",
+      "lastSeen": "2026-12-10T13:45:08.759Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
