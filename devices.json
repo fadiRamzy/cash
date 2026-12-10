@@ -12430,6 +12430,16 @@
       "lastSeen": "2026-12-10T13:29:34.790Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "الزعيمععهينهعتستكاعصتر00ع٦همي٦عغ٧ع",
+      "deviceId": "945c8816-3096-4fc2-881f-e518e4f140dc",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-10T13:30:20.963Z",
+      "lastSeen": "2026-12-10T13:30:20.963Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
