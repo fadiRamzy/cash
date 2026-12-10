@@ -12740,6 +12740,16 @@
       "lastSeen": "2026-12-10T14:39:59.962Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "محمد الشاذ",
+      "deviceId": "0a892406-e247-450d-bca9-4c2929358695",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-10T14:40:47.345Z",
+      "lastSeen": "2026-12-10T14:40:47.345Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
