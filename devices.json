@@ -12890,6 +12890,16 @@
       "lastSeen": "2026-12-10T14:50:01.605Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "توو",
+      "deviceId": "fd4806e6-0eb5-476d-bffb-fb8a1b43c1ea",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-10T14:45:20.385Z",
+      "lastSeen": "2026-12-10T14:45:20.385Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
