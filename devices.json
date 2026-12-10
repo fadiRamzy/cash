@@ -13130,6 +13130,16 @@
       "lastSeen": "2026-12-10T14:53:45.769Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "نظظتوونتتتتتتععع",
+      "deviceId": "fd4806e6-0eb5-476d-bffb-fb8a1b43c1ea",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-10T14:53:53.145Z",
+      "lastSeen": "2026-12-10T14:53:53.145Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
