@@ -5906,5 +5906,9 @@
   "bassem.makram@cash-eg.org": {
     "status": "allowed",
     "createdAt": "2026-12-13T12:24:27.049Z"
+  },
+  "wael..rady@cash-eg.org": {
+    "status": "blocked",
+    "createdAt": "2026-12-13T12:24:52.452Z"
   }
 }
