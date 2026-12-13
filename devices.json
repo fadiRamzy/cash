@@ -13670,6 +13670,16 @@
       "lastSeen": "2026-12-13T09:33:19.886Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "amgad sameh abdl",
+      "deviceId": "0597b9e8-9bf8-4193-8ddf-2732ba967642",
+      "deviceType": "Mobile",
+      "browser": "Safari",
+      "firstSeen": "2026-12-13T09:34:42.535Z",
+      "lastSeen": "2026-12-13T09:34:42.535Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
