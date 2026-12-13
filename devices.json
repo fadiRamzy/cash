@@ -14060,6 +14060,16 @@
       "lastSeen": "2026-12-13T10:00:35.913Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "wael.rady@cashـeg.org",
+      "deviceId": "a14454a8-793e-4afe-9f78-86eb4e52de6d",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-13T10:03:29.201Z",
+      "lastSeen": "2026-12-13T10:03:29.201Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
