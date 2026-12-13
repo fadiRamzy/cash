@@ -14210,6 +14210,16 @@
       "lastSeen": "2026-12-13T10:11:31.365Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "wael.rady@تcashـeتتهونننااتتت0 ونعا",
+      "deviceId": "a14454a8-793e-4afe-9f78-86eb4e52de6d",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-13T10:11:56.944Z",
+      "lastSeen": "2026-12-13T10:11:56.944Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
