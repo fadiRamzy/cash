@@ -5590,5 +5590,9 @@
   "wael.rady@cash-eg.or": {
     "status": "blocked",
     "createdAt": "2026-12-13T09:55:41.577Z"
+  },
+  "mahmoud.mostafa@cash-eg.org": {
+    "status": "allowed",
+    "createdAt": "2026-12-13T09:55:56.434Z"
   }
 }
