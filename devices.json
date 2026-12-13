@@ -14030,6 +14030,16 @@
       "lastSeen": "2026-12-13T09:57:55.962Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "mahmoud.mostafa@cash-eg.org",
+      "deviceId": "26e2b954-3e97-4a8e-b377-5cd53a5d2d1b",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-13T09:58:15.380Z",
+      "lastSeen": "2026-12-13T09:58:15.380Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
