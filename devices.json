@@ -13700,6 +13700,16 @@
       "lastSeen": "2026-12-13T09:35:33.016Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "amgad sami1ع",
+      "deviceId": "0597b9e8-9bf8-4193-8ddf-2732ba967642",
+      "deviceType": "Mobile",
+      "browser": "Safari",
+      "firstSeen": "2026-12-13T09:35:53.756Z",
+      "lastSeen": "2026-12-13T09:35:53.756Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
