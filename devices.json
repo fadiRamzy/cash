@@ -14840,6 +14840,16 @@
       "lastSeen": "2026-12-13T13:35:54.407Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "wael.rady@cash-eg.org",
+      "deviceId": "b00923e3-e4fb-4f02-b074-7609cd8879de",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-13T18:06:11.424Z",
+      "lastSeen": "2026-12-13T18:06:11.424Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
