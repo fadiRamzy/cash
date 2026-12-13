@@ -14050,6 +14050,16 @@
       "lastSeen": "2026-12-13T09:59:18.627Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "https://fadiramzy.github.io/cash/",
+      "deviceId": "a14454a8-793e-4afe-9f78-86eb4e52de6d",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-13T10:00:35.913Z",
+      "lastSeen": "2026-12-13T10:00:35.913Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
