@@ -14240,6 +14240,16 @@
       "lastSeen": "2026-12-13T10:12:42.478Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "wael.rady@غ",
+      "deviceId": "a14454a8-793e-4afe-9f78-86eb4e52de6d",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-13T10:13:11.444Z",
+      "lastSeen": "2026-12-13T10:13:11.444Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
