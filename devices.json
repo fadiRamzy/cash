@@ -13652,16 +13652,6 @@
       "enabled": true
     },
     {
-      "username": "mahmoud.mostafa@cash-eg.org",
-      "deviceId": "0f3ca945-6cbd-4f5c-b06f-2781565aab77",
-      "deviceType": "Mobile",
-      "browser": "Chrome",
-      "firstSeen": "2026-12-13T09:33:04.345Z",
-      "lastSeen": "2026-12-13T09:33:19.886Z",
-      "status": "enabled",
-      "enabled": true
-    },
-    {
       "username": "amgad sameh abdl",
       "deviceId": "0597b9e8-9bf8-4193-8ddf-2732ba967642",
       "deviceType": "Mobile",
