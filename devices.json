@@ -14010,6 +14010,16 @@
       "lastSeen": "2026-12-13T09:55:22.449Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "waelrade389@gmai",
+      "deviceId": "a14454a8-793e-4afe-9f78-86eb4e52de6d",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-13T09:57:22.500Z",
+      "lastSeen": "2026-12-13T09:57:22.500Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
