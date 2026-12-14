@@ -15800,6 +15800,16 @@
       "lastSeen": "2026-12-14T11:11:07.187Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "بيؤبو نوووووووووووووو و ؤؤؤ",
+      "deviceId": "fd49b6fe-a7be-4264-a63f-e601b688326e",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-14T11:11:45.533Z",
+      "lastSeen": "2026-12-14T11:11:45.533Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
