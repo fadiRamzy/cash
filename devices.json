@@ -15740,6 +15740,16 @@
       "lastSeen": "2026-12-14T11:04:52.517Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "بيبو جوووووووووو",
+      "deviceId": "fd49b6fe-a7be-4264-a63f-e601b688326e",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-14T11:05:22.524Z",
+      "lastSeen": "2026-12-14T11:05:22.524Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
