@@ -15640,6 +15640,16 @@
       "lastSeen": "2026-12-14T10:56:04.493Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "التبتتزوتا",
+      "deviceId": "fd4806e6-0eb5-476d-bffb-fb8a1b43c1ea",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-14T10:56:18.937Z",
+      "lastSeen": "2026-12-14T10:56:18.937Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
