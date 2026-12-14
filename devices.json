@@ -14850,6 +14850,16 @@
       "lastSeen": "2026-12-13T18:06:11.424Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "ahmed.ara155fa@cash-eg.org",
+      "deviceId": "a680c70b-53c6-41c6-8e29-40f7170afc5c",
+      "deviceType": "Laptop-Desktop",
+      "browser": "Firefox",
+      "firstSeen": "2026-12-14T09:09:26.130Z",
+      "lastSeen": "2026-12-14T09:09:26.130Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
