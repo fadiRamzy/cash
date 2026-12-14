@@ -14980,6 +14980,16 @@
       "lastSeen": "2026-12-14T10:14:02.122Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "محمد....ووهطحححنننحه",
+      "deviceId": "0a892406-e247-450d-bca9-4c2929358695",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-14T10:14:26.318Z",
+      "lastSeen": "2026-12-14T10:14:26.318Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
