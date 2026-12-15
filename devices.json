@@ -16050,6 +16050,16 @@
       "lastSeen": "2026-12-15T14:01:53.472Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "Ahmed 2016@gmail.com",
+      "deviceId": "dddb681a-e0ce-43d4-b0d5-e814e46beb63",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-15T14:02:28.173Z",
+      "lastSeen": "2026-12-15T14:02:28.173Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
