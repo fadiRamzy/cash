@@ -16060,6 +16060,16 @@
       "lastSeen": "2026-12-15T14:02:28.173Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "FAHD MOHAMMED AHMED",
+      "deviceId": "0d2ae60e-96df-434f-8946-3f8535774775",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-15T17:27:36.170Z",
+      "lastSeen": "2026-12-15T17:27:36.170Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
