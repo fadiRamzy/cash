@@ -6550,5 +6550,9 @@
   "a.elaref@cash-eg.org": {
     "status": "blocked",
     "createdAt": "2026-12-16T13:05:36.404Z"
+  },
+  "ee.bassem.makram@cash-eg.org": {
+    "status": "blocked",
+    "createdAt": "2026-12-16T13:06:13.752Z"
   }
 }
