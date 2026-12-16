@@ -16210,6 +16210,16 @@
       "lastSeen": "2026-12-16T09:25:14.003Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "kaSSKD",
+      "deviceId": "56581d6a-a58f-4805-90f5-d1a445d6ef54",
+      "deviceType": "Laptop-Desktop",
+      "browser": "Firefox",
+      "firstSeen": "2026-12-16T09:38:20.153Z",
+      "lastSeen": "2026-12-16T09:38:20.153Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
