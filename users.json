@@ -6466,5 +6466,9 @@
   "kaSSKD": {
     "status": "blocked",
     "createdAt": "2026-12-16T09:38:35.784Z"
+  },
+  "kaSSK": {
+    "status": "blocked",
+    "createdAt": "2026-12-16T09:39:03.927Z"
   }
 }
