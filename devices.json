@@ -16340,6 +16340,16 @@
       "lastSeen": "2026-12-16T11:26:33.555Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "bassem.makram@cash-eg.orgylly",
+      "deviceId": "5dcf87ba-8f94-4875-946b-40fcfaa30ffc",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-16T11:27:39.890Z",
+      "lastSeen": "2026-12-16T11:27:39.890Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
