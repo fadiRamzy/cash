@@ -6494,5 +6494,9 @@
   "mahmoud.gamal@cash-eg.org": {
     "status": "allowed",
     "createdAt": "2026-12-16T09:44:52.774Z"
+  },
+  "abdelrahmanelareff@gmail.com": {
+    "status": "blocked",
+    "createdAt": "2026-12-16T09:45:47.037Z"
   }
 }
