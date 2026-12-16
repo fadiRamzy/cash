@@ -16430,6 +16430,16 @@
       "lastSeen": "2026-12-16T14:35:52.889Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "a.elaref@cash-eg.orggg",
+      "deviceId": "a1500d90-71f8-4d22-9069-3da91a4d68b3",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-16T14:38:22.170Z",
+      "lastSeen": "2026-12-16T14:38:22.170Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
