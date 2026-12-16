@@ -6470,5 +6470,9 @@
   "kaSSK": {
     "status": "blocked",
     "createdAt": "2026-12-16T09:39:03.927Z"
+  },
+  "kaSSAA": {
+    "status": "blocked",
+    "createdAt": "2026-12-16T09:40:03.969Z"
   }
 }
