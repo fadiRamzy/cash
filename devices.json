@@ -16350,6 +16350,16 @@
       "lastSeen": "2026-12-16T11:27:39.890Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "e.bassem.makram@cash-eg.org",
+      "deviceId": "64256aa6-b6a8-4228-b9ed-360c080d1995",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-16T11:31:18.372Z",
+      "lastSeen": "2026-12-16T11:31:18.372Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
