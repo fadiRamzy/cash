@@ -16240,6 +16240,16 @@
       "lastSeen": "2026-12-16T09:39:49.440Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "kaSSAA0",
+      "deviceId": "56581d6a-a58f-4805-90f5-d1a445d6ef54",
+      "deviceType": "Laptop-Desktop",
+      "browser": "Firefox",
+      "firstSeen": "2026-12-16T09:40:16.338Z",
+      "lastSeen": "2026-12-16T09:40:16.338Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
