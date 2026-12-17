@@ -16890,6 +16890,16 @@
       "lastSeen": "2026-12-17T11:17:27.797Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "mahmoudabogarara",
+      "deviceId": "b24ca9ed-d8b2-4417-8495-a5edf7f20984",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-17T11:16:19.146Z",
+      "lastSeen": "2026-12-17T11:16:19.146Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
