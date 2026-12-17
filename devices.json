@@ -16450,6 +16450,16 @@
       "lastSeen": "2026-12-17T04:38:34.143Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "el hassan",
+      "deviceId": "1adc05b2-42e5-4f1b-8044-469227cf3cbe",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-17T07:54:49.632Z",
+      "lastSeen": "2026-12-17T07:54:49.632Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
