@@ -16750,6 +16750,16 @@
       "lastSeen": "2026-12-17T10:56:44.814Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "عبدالرحمن 2",
+      "deviceId": "b27940d6-1606-4436-a841-3e2f3a230f71",
+      "deviceType": "Laptop-Desktop",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-17T10:57:11.233Z",
+      "lastSeen": "2026-12-17T10:57:11.233Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
