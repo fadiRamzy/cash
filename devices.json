@@ -16470,6 +16470,16 @@
       "lastSeen": "2026-12-17T08:23:35.023Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "yahya taha",
+      "deviceId": "f8370e74-3cb3-496a-80da-61cf72c5dc64",
+      "deviceType": "Laptop-Desktop",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-17T08:25:16.884Z",
+      "lastSeen": "2026-12-17T08:25:16.884Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
