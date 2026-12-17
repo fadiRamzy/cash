@@ -16900,6 +16900,16 @@
       "lastSeen": "2026-12-17T11:16:19.146Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "mahmoud.fou",
+      "deviceId": "b24ca9ed-d8b2-4417-8495-a5edf7f20984",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-17T11:22:51.549Z",
+      "lastSeen": "2026-12-17T11:22:51.549Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
