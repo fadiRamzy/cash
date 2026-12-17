@@ -6634,5 +6634,9 @@
   "a.elaref@cash.aads": {
     "status": "blocked",
     "createdAt": "2026-12-17T10:51:11.630Z"
+  },
+  "a.elaref@cash.aadss": {
+    "status": "blocked",
+    "createdAt": "2026-12-17T10:51:48.242Z"
   }
 }
