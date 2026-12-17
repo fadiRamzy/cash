@@ -6594,5 +6594,9 @@
   "a.elaref@cash-eg.o": {
     "status": "blocked",
     "createdAt": "2026-12-17T10:44:26.836Z"
+  },
+  "a.elaref@cash-eg.": {
+    "status": "blocked",
+    "createdAt": "2026-12-17T10:46:32.009Z"
   }
 }
