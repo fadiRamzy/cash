@@ -16910,6 +16910,16 @@
       "lastSeen": "2026-12-17T11:22:51.549Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "محمد  الشاذلي",
+      "deviceId": "0a892406-e247-450d-bca9-4c2929358695",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-19T15:31:13.250Z",
+      "lastSeen": "2026-12-19T15:31:13.250Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
