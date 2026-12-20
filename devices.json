@@ -16940,6 +16940,16 @@
       "lastSeen": "2026-12-20T02:12:58.535Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "Hassan Ibrahim",
+      "deviceId": "2d6f3d92-1a5a-4f61-a398-1d3ceb606bc8",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-20T09:45:17.374Z",
+      "lastSeen": "2026-12-20T09:45:17.374Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
