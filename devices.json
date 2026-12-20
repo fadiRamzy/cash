@@ -16960,6 +16960,16 @@
       "lastSeen": "2026-12-20T10:39:52.756Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "ايي",
+      "deviceId": "0597b9e8-9bf8-4193-8ddf-2732ba967642",
+      "deviceType": "Mobile",
+      "browser": "Safari",
+      "firstSeen": "2026-12-20T10:40:21.838Z",
+      "lastSeen": "2026-12-20T10:40:21.838Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
