@@ -17150,6 +17150,16 @@
       "lastSeen": "2026-12-21T12:06:26.257Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "a.elaref@ahhahll1hf",
+      "deviceId": "a1500d90-71f8-4d22-9069-3da91a4d68b3",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-21T12:06:54.537Z",
+      "lastSeen": "2026-12-21T12:06:54.537Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
