@@ -17220,6 +17220,16 @@
       "lastSeen": "2026-12-21T13:02:34.510Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "a.ismael@cash-eg.org",
+      "deviceId": "2ba2ff45-70c1-4940-b6ea-7d3e0e596b1d",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-21T13:03:40.297Z",
+      "lastSeen": "2026-12-21T13:03:40.297Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
