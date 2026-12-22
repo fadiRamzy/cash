@@ -17470,6 +17470,16 @@
       "lastSeen": "2026-12-22T11:35:20.172Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "تmايي",
+      "deviceId": "0597b9e8-9bf8-4193-8ddf-2732ba967642",
+      "deviceType": "Mobile",
+      "browser": "Safari",
+      "firstSeen": "2026-12-22T11:36:22.672Z",
+      "lastSeen": "2026-12-22T11:36:22.672Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
