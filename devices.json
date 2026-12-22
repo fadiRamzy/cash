@@ -17480,6 +17480,16 @@
       "lastSeen": "2026-12-22T11:36:22.672Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "11111",
+      "deviceId": "4a87bed9-dc02-478a-b0eb-51ad59632166",
+      "deviceType": "Laptop-Desktop",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-22T12:09:16.043Z",
+      "lastSeen": "2026-12-22T12:09:16.043Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
