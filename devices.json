@@ -17500,6 +17500,16 @@
       "lastSeen": "2026-12-22T16:26:35.410Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "salah.elsayd@cash.",
+      "deviceId": "e822b384-1ff8-4d68-9f2c-59ba350d9828",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-23T13:10:24.478Z",
+      "lastSeen": "2026-12-23T13:10:24.478Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
