@@ -17770,6 +17770,16 @@
       "lastSeen": "2026-12-24T10:46:19.175Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "Hazem mohamedا",
+      "deviceId": "ca182d7d-ea66-406b-8f7b-35e771debf39",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-24T10:46:52.287Z",
+      "lastSeen": "2026-12-24T10:46:52.287Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
