@@ -18020,6 +18020,16 @@
       "lastSeen": "2026-12-24T12:05:54.177Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "تتmاييbbb",
+      "deviceId": "0597b9e8-9bf8-4193-8ddf-2732ba967642",
+      "deviceType": "Mobile",
+      "browser": "Safari",
+      "firstSeen": "2026-12-24T12:13:43.787Z",
+      "lastSeen": "2026-12-24T12:13:43.787Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
