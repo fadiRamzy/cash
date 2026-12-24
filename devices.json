@@ -17910,6 +17910,16 @@
       "lastSeen": "2026-12-24T11:56:32.804Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "MINA Fعاصمنم",
+      "deviceId": "065a8945-da0f-4211-b507-28565a82c4cf",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-24T11:57:24.251Z",
+      "lastSeen": "2026-12-24T11:57:24.251Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
