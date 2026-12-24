@@ -17790,6 +17790,16 @@
       "lastSeen": "2026-12-24T10:56:20.145Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "MINA FAW",
+      "deviceId": "065a8945-da0f-4211-b507-28565a82c4cf",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-24T11:49:31.947Z",
+      "lastSeen": "2026-12-24T11:49:31.947Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
