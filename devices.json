@@ -17830,6 +17830,16 @@
       "lastSeen": "2026-12-24T11:51:15.727Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "MINA FAa",
+      "deviceId": "065a8945-da0f-4211-b507-28565a82c4cf",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-24T11:51:25.116Z",
+      "lastSeen": "2026-12-24T11:51:25.116Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
