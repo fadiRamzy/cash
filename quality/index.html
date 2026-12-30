@@ -43,6 +43,10 @@ button.small{font-size:12px;padding:5px 12px}
 .meta{font-size:11.5px;color:#67728A;margin:3px 0}
 .excerpt{font-size:12.5px;background:#F7F8FA;border-radius:6px;padding:4px 8px;margin-top:5px;overflow-wrap:anywhere}
 .item .actions{margin-top:8px}
+.finding-select{display:flex;align-items:center;gap:6px;font-size:13px;margin:8px 0 4px;cursor:pointer}
+.structured p{font-size:13px}
+.suggestion-label{font-size:12.5px;font-weight:700;margin-top:8px}
+textarea.suggestion-input{min-height:56px;padding:8px 10px;font-size:13px;line-height:1.8}
 .dismissed{opacity:.65}
 details{margin-top:14px;font-size:13px}
 summary{cursor:pointer;color:#67728A}
@@ -81,6 +85,8 @@ summary{cursor:pointer;color:#67728A}
 
     <section class="card" aria-live="polite">
       <h2>نتيجة فحص الجودة</h2>
+      <p class="hint">حدد الملاحظات المطلوب تصحيحها وعدّل «التعديل المقترح» إن لزم ثم اختر «تطبيق التعديل» لكل ملاحظة أو «تطبيق الملاحظات المحددة» للكل. «تجاهل» يخفي الملاحظة فقط دون تغيير التقرير، ويبقى الأصلي دون تغيير دائماً.</p>
+      <div class="actions"><button id="applySelected">تطبيق الملاحظات المحددة</button></div>
       <div id="verdict" class="verdict"></div>
       <div id="areas" class="areas"></div>
       <div id="findings"></div>
