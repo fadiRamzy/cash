@@ -182,7 +182,46 @@
     return { maxDevices: max, list: list };
   }
 
-  // Resolves to { list: Array, maxDevices: number, sha: string|null }, or null on network error.
+  // Returns { maxDevices, list }, or null if the text is not a complete, recognised devices file.
+  // A missing or unreadable list must never be mistaken for an empty one.
+  function parseDevicesText(text) {
+    function isRecord(d) { return !!d && typeof d === 'object' && !Array.isArray(d); }
+    var data;
+    try { data = JSON.parse(text); } catch (e) { return null; }
+    if (isRecord(data) && !('devices' in data)) {
+      // Legacy keyed format: every entry except maxDevices must be a device record.
+      var keys = Object.keys(data).filter(function (k) { return k !== 'maxDevices'; });
+      if (!keys.length || !keys.every(function (k) { return isRecord(data[k]) && data[k].deviceId; })) return null;
+    } else {
+      var list = Array.isArray(data) ? data : data && data.devices;
+      if (!Array.isArray(list) || !list.every(isRecord)) return null;
+    }
+    return parseDevicesPayload(data);
+  }
+
+  // Decodes a base64 GitHub response; null unless it is exactly `size` bytes of valid data.
+  function decodeDevicesContent(content, size) {
+    try {
+      var bytes = atob(String(content || '').replace(/\s/g, ''));
+      if (!bytes || bytes.length !== size) return null;
+      return parseDevicesText(decodeURIComponent(escape(bytes)));
+    } catch (e) { return null; }
+  }
+
+  // Read-only fallback: sha is null, so nothing read this way can be written back.
+  function fetchDevicesRaw() {
+    return fetch(devicesRawUrl(), { cache: 'no-store' })
+      .then(function (r) {
+        if (!r.ok) return null;
+        return r.text().then(function (text) {
+          var parsed = parseDevicesText(text);
+          return parsed && { list: parsed.list, maxDevices: parsed.maxDevices, sha: null };
+        });
+      })
+      .catch(function () { return null; });
+  }
+
+  // Resolves to { list: Array, maxDevices: number, sha: string|null }, or null if the list cannot be read reliably.
   function fetchDevices() {
     var token = getContentsToken();
     var headers = { 'Accept': 'application/vnd.github+json' };
@@ -190,50 +229,31 @@
 
     return fetch(devicesApiUrl(), { cache: 'no-store', headers: headers })
       .then(function (r) {
-        if (r.status === 404) {
-          return { list: [], maxDevices: DEFAULT_MAX_DEVICES, sha: null };
-        }
-        if (!r.ok) {
-          return fetch(devicesRawUrl(), { cache: 'no-store' })
-            .then(function (rawR) {
-              if (rawR.status === 404) return { list: [], maxDevices: DEFAULT_MAX_DEVICES, sha: null };
-              if (!rawR.ok) return null;
-              return rawR.json().then(function (json) {
-                var parsed = parseDevicesPayload(json);
-                return { list: parsed.list, maxDevices: parsed.maxDevices, sha: null };
-              });
-            })
-            .catch(function () { return null; });
-        }
-        return r.json().then(function (data) {
-          var sha = data.sha || null;
-          var parsed = { list: [], maxDevices: DEFAULT_MAX_DEVICES };
-          if (data && data.content) {
-            try {
-              var json = JSON.parse(b64DecodeUtf8(data.content));
-              parsed = parseDevicesPayload(json);
-            } catch (e) {}
+        if (!r.ok) return fetchDevicesRaw();
+        return r.json().then(function (meta) {
+          if (!meta || !meta.sha) return null;
+
+          function result(body) {
+            var parsed = decodeDevicesContent(body && body.content, meta.size);
+            return parsed && { list: parsed.list, maxDevices: parsed.maxDevices, sha: meta.sha };
           }
-          return { list: parsed.list, maxDevices: parsed.maxDevices, sha: sha };
+
+          if (meta.encoding !== 'none') return result(meta);
+
+          // Over 1 MB the contents API omits the data: read that exact version as a blob.
+          var blobUrl = 'https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/git/blobs/' + meta.sha;
+          return fetch(blobUrl, { cache: 'no-store', headers: headers }).then(function (b) {
+            if (!b.ok) throw new Error();
+            return b.json().then(result);
+          });
         });
       })
-      .catch(function () {
-        return fetch(devicesRawUrl(), { cache: 'no-store' })
-          .then(function (rawR) {
-            if (rawR.status === 404) return { list: [], maxDevices: DEFAULT_MAX_DEVICES, sha: null };
-            if (!rawR.ok) return null;
-            return rawR.json().then(function (json) {
-              var parsed = parseDevicesPayload(json);
-              return { list: parsed.list, maxDevices: parsed.maxDevices, sha: null };
-            });
-          })
-          .catch(function () { return null; });
-      });
+      .catch(fetchDevicesRaw);
   }
 
   function saveDevices(list, maxDevices, sha) {
     var token = getContentsToken();
-    if (!token) {
+    if (!token || !sha) {
       return Promise.resolve(false);
     }
     var apiUrl = 'https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + DEVICES_PATH;
@@ -246,7 +266,7 @@
       content: b64EncodeUtf8(JSON.stringify(payload, null, 2)),
       branch: GH_BRANCH
     };
-    if (sha) body.sha = sha;
+    body.sha = sha;
 
     return fetch(apiUrl, {
       method: 'PUT',
