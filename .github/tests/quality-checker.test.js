@@ -498,6 +498,37 @@ test('livestock count must be the number actually inspected, not general invento
   hasNot('تمويل نشاط تجاري\nتم فحص النشاط.', 'seasonal-livestock-count');
 });
 
+test('mobile layout shows findings before the modified report; المطلوب changes color only', () => {
+  const main = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '../../quality/app.js'), 'utf8');
+  const page = fs.readFileSync(path.join(__dirname, '../../quality/index.html'), 'utf8');
+  // Main panel: findings container precedes the modified report in the DOM at every width.
+  assert.ok(main.indexOf('id="reportQualityFindings"') < main.indexOf('id="reportQualityModifiedWrap"'));
+  // Its mobile block keeps comfortable spacing/controls directly under the findings.
+  const mainMobileAt = main.indexOf('@media(max-width:640px)');
+  const mainMobile = main.slice(mainMobileAt, mainMobileAt + 700);
+  assert.ok(mainMobile.includes('.quality-results{margin:16px 18px 0;padding:14px}'), 'mobile quality panel block');
+  assert.ok(mainMobile.includes('.quality-actions .quality-btn{min-height:44px'), 'touch-sized controls on mobile');
+  assert.ok(mainMobile.includes('#reportQualityModifiedWrap{margin-top:20px}'), 'modified report directly below findings');
+  // Standalone page: second card (findings) is pulled first below the desktop breakpoint.
+  assert.ok(page.includes('@media(min-width:900px){#results{grid-template-columns:1fr 1fr}}'), 'desktop layout intact');
+  const pageMobile = page.slice(page.indexOf('@media(max-width:899px)'));
+  assert.ok(pageMobile.includes('#results{display:flex;flex-direction:column'), 'vertical mobile layout');
+  assert.ok(pageMobile.includes('#results>section:nth-child(2){order:-1}'), 'findings card first on mobile');
+  assert.ok(/<section class="card">[\s\S]*?id="edited"[\s\S]*?<\/section>\s*<section class="card" aria-live="polite">/.test(page),
+    'findings card is the second section pulled first by the mobile order rule');
+  // المطلوب: identical typography rules left untouched; the wanted rules set ONLY color.
+  assert.ok(main.includes('.quality-structured p{font-size:13px}'));
+  assert.ok(page.includes('.structured p{font-size:13px}'));
+  const mainWanted = main.match(/\.quality-structured p\.quality-wanted\{([^}]*)\}/);
+  const pageWanted = page.match(/\.structured p\.wanted\{([^}]*)\}/);
+  assert.ok(mainWanted && pageWanted, 'wanted color rules present in both interfaces');
+  assert.strictEqual(mainWanted[1].trim(), 'color:#143C73');
+  assert.strictEqual(pageWanted[1].trim(), 'color:#143C73');
+  assert.ok(main.includes("pWant.className = 'quality-wanted'"), 'main panel marks the المطلوب line');
+  assert.ok(app.includes("el('p', 'wanted'"), 'standalone page marks the المطلوب line');
+});
+
 test('hostile and large input finishes quickly; no network or storage in the feature', () => {
   const t = Date.now();
   run(('1,'.repeat(5000) + ' ( قسط ' + ' '.repeat(5000) + '.'.repeat(5000) + '\n').repeat(10) + GOOD.repeat(20));

@@ -228,13 +228,22 @@ input::placeholder,textarea::placeholder{color:var(--c-text-hint);font-size:13px
 .finding-select{display:flex;align-items:center;gap:6px;font-size:13px;margin:8px 0 4px;cursor:pointer}
 .finding-select input{width:auto;margin:0}
 .quality-structured p{font-size:13px}
+.quality-structured p.quality-wanted{color:#143C73}
 .quality-suggestion-label{font-size:12.5px;font-weight:700;margin-top:8px}
 textarea.quality-suggestion{min-height:56px;padding:8px 10px;font-size:13px;line-height:1.8}
 #reportQualityModifiedWrap{margin-top:16px;border-top:1px solid rgba(28,42,58,.09);padding-top:14px}
 #reportQualityModifiedWrap h4{font-size:14px;margin-bottom:10px}
 #reportQualityModified{width:100%;min-height:280px}
 .quality-copy-btn{flex:0 1 auto}
-@media(max-width:640px){.quality-results{margin:16px 18px 0}}
+@media(max-width:640px){
+  .quality-results{margin:16px 18px 0;padding:14px}
+  .quality-item{padding:12px}
+  .quality-item p{overflow-wrap:anywhere}
+  .quality-actions{gap:10px}
+  .quality-actions .quality-btn{min-height:44px;padding:10px 16px}
+  #reportQualityModifiedWrap{margin-top:20px}
+  #reportQualityModified{min-height:240px}
+}
 
 /* ─── TOAST ─── */
 .toast{position:fixed;top:24px;left:50%;transform:translateX(-50%) translateY(-8px);background:var(--c-success);color:#fff;padding:13px 28px;border-radius:var(--radius);font-size:13.5px;font-weight:600;z-index:9999;opacity:0;transition:opacity .3s var(--ease),transform .3s var(--ease);pointer-events:none;font-family:var(--font-ar);white-space:nowrap;box-shadow:var(--shadow-lg)}
@@ -1816,6 +1825,7 @@ function renderQualityFindings() {
     const structured = document.createElement('div');
     structured.className = 'quality-structured';
     const pWant = document.createElement('p');
+    pWant.className = 'quality-wanted';
     pWant.textContent = 'المطلوب: ' + (f.wanted || '—');
     structured.appendChild(pWant);
     box.appendChild(structured);

@@ -150,7 +150,7 @@
     var suggestionTa = null;
     if (!isDismissed) {
       var structured = el('div', 'structured');
-      structured.appendChild(el('p', '', 'المطلوب: ' + (f.wanted || '—')));
+      structured.appendChild(el('p', 'wanted', 'المطلوب: ' + (f.wanted || '—')));
       box.appendChild(structured);
 
       var selLabel = el('label', 'finding-select');
