@@ -171,7 +171,7 @@ test('feature is renamed and the report page check button sits beside the copy b
 });
 
 test('credit-policy checks: document review for large financing and seasonal details', () => {
-  const fin = (amt, extra) => ['التقييم النهائي :', 'تقييم العميل : ' + amt + ' / 24 شهر قسط شهري 6,000', extra || ''].filter(Boolean).join('\n');
+  const fin = (amt, extra) => ['الحالة : عميل جديد', 'التقييم النهائي :', 'تقييم العميل : ' + amt + ' / 24 شهر قسط شهري 6,000', extra || ''].filter(Boolean).join('\n');
   hasNot(fin('200,000'), 'doc-review-large-financing');
   has(fin('200,001'), 'doc-review-large-financing');
   has(fin('292,000'), 'doc-review-large-financing');
@@ -182,7 +182,7 @@ test('credit-policy checks: document review for large financing and seasonal det
   has(fin('250,000', 'تم تقديم سجل تجاري'), 'doc-review-large-financing');
   const big = run(fin('250,000')).find((f) => f.rule === 'doc-review-large-financing');
   assert.ok(!big.explanation.includes('الموجود:') && !big.wanted.includes('غير مذكور في قسم'));
-  assert.strictEqual(big.wanted, 'اذكر مراجعة السجل التجاري أو البطاقة الضريبية للنشاط.');
+  assert.strictEqual(big.wanted, 'راجع توافر السجل التجاري أو البطاقة الضريبية للملف الجديد.');
   assert.strictEqual(big.applyMode, 'insert-after');
   assert.strictEqual(big.suggestion, '');
 
@@ -191,7 +191,7 @@ test('credit-policy checks: document review for large financing and seasonal det
   hasNot('تمويل نشاط تجاري\nتم فحص النشاط.', 'seasonal-livestock-count');
   const stock = run('تمويل موسمي لتربية المواشي\nتم فحص نشاط المواشي.').find((f) => f.rule === 'seasonal-livestock-count');
   assert.strictEqual(stock.suggestion, '');
-  assert.strictEqual(stock.wanted, 'وضح عدد رؤوس الماشية التي تمت معاينتها.');
+  assert.strictEqual(stock.wanted, 'اذكر عدد رؤوس الماشية التي تمت معاينتها.');
 
   has('قرض موسمي للمحاصيل الزراعية\nتم فحص الأرض الزراعية.', 'seasonal-agricultural-holding');
   hasNot('قرض موسمي للمحاصيل الزراعية\nمساحة الحيازة 5 فدان و12 قيراط و3 سهم.', 'seasonal-agricultural-holding');
@@ -423,6 +423,79 @@ test('valid alternative credit-record formats are not treated as missing', () =>
   hasNot(alt, 'record-date');
   hasNot(GOOD.replace('تاريخ المنح : 01/03/2025', 'تاريخ المنح : 01.03.2025'), 'record-fields');
   hasNot(GOOD.replace('تاريخ المنح : 01/03/2025', 'تاريخ المنح : مارس 01 2025'), 'record-fields');
+});
+
+test('document policy applies to new files only, never assumed for renewals or unknown type', () => {
+  const fin2 = (amt, typeLine, extra) => [typeLine, 'التقييم النهائي :', 'تقييم العميل : ' + amt + ' / 24 شهر قسط شهري 6,000', extra || ''].filter(Boolean).join('\n');
+  // Boundaries for NEW files.
+  hasNot(fin2('200,000', 'الحالة : عميل جديد'), 'doc-review-large-financing');
+  has(fin2('200,001', 'الحالة : عميل جديد'), 'doc-review-large-financing');
+  has(fin2('292,000', 'الحالة : عميل جديد'), 'doc-review-large-financing');
+  hasNot(fin2('292,001', 'الحالة : عميل جديد'), 'doc-review-large-financing');
+  // Renewals above EGP 200,000 (even with no documents mentioned) are exempt.
+  hasNot(fin2('250,000', 'الحالة : عميل تجديد\nقيمة التجديد : 50,000 / 12'), 'doc-review-large-financing');
+  hasNot(fin2('280,000', 'ملف تجديد'), 'doc-review-large-financing');
+  hasNot(fin2('250,000', 'تقييم العمليات : تجديد العميل'), 'doc-review-large-financing');
+  hasNot(fin2('250,000', 'الحالة : تجديد'), 'doc-review-large-financing');
+  // Unknown type is never assumed new.
+  hasNot(fin2('250,000', ''), 'doc-review-large-financing');
+  hasNot(fin2('250,000', 'الحالة : عميل جديد\nقيمة التجديد : 50,000'), 'doc-review-large-financing');
+  // Equivalent Arabic wording for new files, incl. the Operations Evaluation line.
+  has(fin2('250,000', 'اول تعامل'), 'doc-review-large-financing');
+  has(fin2('250,000', 'الحالة : عميل مستجد'), 'doc-review-large-financing');
+  has(fin2('250,000', 'الحالة : جديد'), 'doc-review-large-financing');
+  has(fin2('250,000', 'تقييم العمليات : ملف جديد'), 'doc-review-large-financing');
+  // Amount stated only in Operations Evaluation follows the same file-type rule.
+  has('الحالة : عميل جديد\nتقييم العمليات : 250,000 / 24 شهر قسط شهري 6,000', 'doc-review-large-financing');
+  hasNot('الحالة : عميل تجديد\nتقييم العمليات : 250,000 / 24 شهر قسط شهري 6,000', 'doc-review-large-financing');
+  // A reviewed document (either one) clears a new file; merely requesting it does not.
+  hasNot(fin2('250,000', 'الحالة : عميل جديد', 'تم الاطلاع على البطاقة الضريبية وتوافرها.'), 'doc-review-large-financing');
+  has(fin2('250,000', 'الحالة : عميل جديد', 'المطلوب : سجل تجاري'), 'doc-review-large-financing');
+  const f = run(fin2('250,000', 'الحالة : عميل جديد')).find((x) => x.rule === 'doc-review-large-financing');
+  assert.strictEqual(f.wanted, 'راجع توافر السجل التجاري أو البطاقة الضريبية للملف الجديد.');
+  assert.strictEqual(f.explanation, 'راجع توافر السجل التجاري أو البطاقة الضريبية للملف الجديد.');
+});
+
+test('seasonal agricultural holding must state feddans, qirats and sahms', () => {
+  const holding = (t) => run(t).find((f) => f.rule === 'seasonal-agricultural-holding');
+  const base = 'قرض موسمي للمحاصيل الزراعية\n';
+  hasNot(base + 'مساحة الحيازة 5 فدان و12 قيراط و3 سهم.', 'seasonal-agricultural-holding');
+  hasNot(base + 'مساحة الحيازة 3 سهم و12 قيراط و5 فدان.', 'seasonal-agricultural-holding');
+  hasNot(base + 'مساحة الحيازة الزراعية :\n5 فدان و12 قيراط و3 سهم', 'seasonal-agricultural-holding');
+  hasNot(base + 'مساحة الحيازة خمسه فدان واثنا عشر قيراط وثلاثه سهم.', 'seasonal-agricultural-holding');
+  hasNot(base + 'الحيازة فدانان و12 قيراط و3 سهم', 'seasonal-agricultural-holding');
+  // Partial areas name only the missing units.
+  let f = holding(base + 'مساحة الحيازة 5 فدان.');
+  assert.ok(f);
+  assert.deepStrictEqual(f.missingHolding, ['قيراط', 'سهم']);
+  assert.strictEqual(f.wanted, 'استكمل مساحة الحيازة الزراعية بالقيراط والسهم.');
+  f = holding(base + 'الحيازة الزراعية 5 فدان و12 قيراط.');
+  assert.deepStrictEqual(f.missingHolding, ['سهم']);
+  assert.strictEqual(f.wanted, 'استكمل مساحة الحيازة الزراعية بالسهم.');
+  // No area at all asks for all three.
+  f = holding(base + 'تم فحص الأرض الزراعية.');
+  assert.deepStrictEqual(f.missingHolding, ['فدان', 'قيراط', 'سهم']);
+  assert.strictEqual(f.wanted, 'استكمل مساحة الحيازة الزراعية بالفدان والقيراط والسهم.');
+  // Ordinary (non-seasonal) loans are never checked for holding area.
+  hasNot('تمويل نشاط زراعي لزراعة القمح\nمساحة الحيازة غير مذكورة', 'seasonal-agricultural-holding');
+  hasNot('تمويل نشاط تجاري\nتم فحص الأرض الزراعية.', 'seasonal-agricultural-holding');
+});
+
+test('livestock count must be the number actually inspected, not general inventory', () => {
+  hasNot('تمويل موسمي لتربية المواشي\nتمت معاينة 150 رأس ماشية بالنشاط.', 'seasonal-livestock-count');
+  hasNot('تمويل مواشي\nتمت معاينة 50 رأس ماشية يمتلكها العميل أثناء الزيارة.', 'seasonal-livestock-count');
+  hasNot('تمويل مواشي\nعدد الرؤوس المعاينة 40 رأسا.', 'seasonal-livestock-count');
+  hasNot('تمويل مواشي\nتم عد 60 رأس ماشية أثناء المعاينة.', 'seasonal-livestock-count');
+  has('تمويل موسمي لتربية المواشي\nتم فحص نشاط المواشي.', 'seasonal-livestock-count');
+  // A general ownership/inventory figure does not satisfy the inspected count.
+  has('تمويل موسمي لتربية المواشي\nيمتلك العميل 50 رأس ماشية في المزرعة.\nتم فحص نشاط المواشي أثناء الزيارة.', 'seasonal-livestock-count');
+  has('تمويل مواشي\nعدد رؤوس الماشية التي يمتلكها العميل 50 رأسا.\nتم فحص النشاط.', 'seasonal-livestock-count');
+  // Applies regardless of financing amount; a general livestock activity alone is not enough.
+  has('تمويل مواشي بمبلغ 20,000\nتم فحص النشاط.', 'seasonal-livestock-count');
+  const f = run('تمويل موسمي لتربية المواشي\nتم فحص نشاط المواشي.').find((x) => x.rule === 'seasonal-livestock-count');
+  assert.strictEqual(f.wanted, 'اذكر عدد رؤوس الماشية التي تمت معاينتها.');
+  // Ordinary loans with no livestock financing are untouched by this rule.
+  hasNot('تمويل نشاط تجاري\nتم فحص النشاط.', 'seasonal-livestock-count');
 });
 
 test('hostile and large input finishes quickly; no network or storage in the feature', () => {
