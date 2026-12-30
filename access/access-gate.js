@@ -106,7 +106,7 @@
   }
 
   function usersApiUrl() {
-    return 'https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + USERS_PATH + '?ref=' + encodeURIComponent(GH_BRANCH) + '&_=' + Date.now();
+    return 'https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + USERS_PATH + '?ref=' + encodeURIComponent(GH_BRANCH);
   }
 
   function devicesRawUrl() {
@@ -114,7 +114,7 @@
   }
 
   function devicesApiUrl() {
-    return 'https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + DEVICES_PATH + '?ref=' + encodeURIComponent(GH_BRANCH) + '&_=' + Date.now();
+    return 'https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + DEVICES_PATH + '?ref=' + encodeURIComponent(GH_BRANCH);
   }
 
   function getSession() {
@@ -141,8 +141,9 @@
   function fetchUsers() {
     var token = getContentsToken();
     if (token) {
+      // 'no-cache' asks GitHub every time; an unchanged file costs a bodyless 304.
       return fetch(usersApiUrl(), {
-        cache: 'no-store',
+        cache: 'no-cache',
         headers: {
           'Accept': 'application/vnd.github+json',
           'Authorization': 'Bearer ' + token
@@ -227,7 +228,7 @@
     var headers = { 'Accept': 'application/vnd.github+json' };
     if (token) headers['Authorization'] = 'Bearer ' + token;
 
-    return fetch(devicesApiUrl(), { cache: 'no-store', headers: headers })
+    return fetch(devicesApiUrl(), { cache: 'no-cache', headers: headers })
       .then(function (r) {
         if (!r.ok) return fetchDevicesRaw();
         return r.json().then(function (meta) {
@@ -242,7 +243,7 @@
 
           // Over 1 MB the contents API omits the data: read that exact version as a blob.
           var blobUrl = 'https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/git/blobs/' + meta.sha;
-          return fetch(blobUrl, { cache: 'no-store', headers: headers }).then(function (b) {
+          return fetch(blobUrl, { cache: 'no-cache', headers: headers }).then(function (b) {
             if (!b.ok) throw new Error();
             return b.json().then(result);
           });
