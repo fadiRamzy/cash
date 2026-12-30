@@ -1,4 +1,4 @@
-/* فاحص جودة التقرير الائتماني — محرك الفحص.
+/* فحص جودة التقرير — محرك الفحص.
    Pure local text analysis: no DOM, no network, no storage.
    It only reports what it finds; it never edits the report or judges the client. */
 (function (root, factory) {
@@ -208,13 +208,18 @@
       var g = byName[name];
       if (g) {
         g.relation = g.relation || rel;
-        if (g.section === line.section && line.section === 'guarantors' && g.line !== line) {
-          add('guarantor-duplicate', 'important', 'guarantors', 'ضامن مكرر', 'الاسم «' + name + '» مذكور أكثر من مرة في قائمة الضامنين.', line);
+        g.occurrences.push(line);
+        // Only a second entry for the same person inside the guarantors list itself is a
+        // probable duplicate. Mentions in the guarantor's credit section or in the
+        // relationship result are legitimate references to the same person, not duplicates.
+        if (line.section === 'guarantors' && g.occurrences.some(function (o) { return o !== line && o.section === 'guarantors'; })) {
+          add('guarantor-duplicate', 'important', 'guarantors', 'احتمال تكرار الضامن: ' + name,
+            'احتمال تكرار: الاسم «' + name + '» ظهر في قائمة الضامنين مرتين كسجلين منفصلين — الأول في السطر ' + g.line.no + ': «' + g.line.raw.trim().slice(0, 80) + '»، والثاني في السطر ' + line.no + ': «' + line.raw.trim().slice(0, 80) + '». إن لم يكونا شخصين مختلفين يحملان الاسم نفسه، فتحقق إن كان أحد السجلين كُتب مرتين بالخطأ. مجرد ذكر الضامن نفسه في سجله الائتماني أو في نتيجة الفحص لا يُعد تكراراً.', line);
         }
         if (!g.ordinal) g.ordinal = ordinal;
         return;
       }
-      byName[name] = { name: name, relation: rel, line: line, section: line.section, ordinal: ordinal };
+      byName[name] = { name: name, relation: rel, line: line, section: line.section, ordinal: ordinal, occurrences: [line] };
       guarantors.push(byName[name]);
     }
     lines.forEach(function (l, i) {
@@ -273,6 +278,18 @@
       var a = amount && parseNumbers(amount.text), p = inst && firstNumber(inst.text);
       r.installment = p || 0;
       r.isGuarantee = /ضامن|كفيل/.test(r.line.c);
+      // Identifying details kept for duplicate detection: a repeated bank name alone
+      // proves nothing, so amount/installment/date/facility type are compared too.
+      var typeM = name.match(/\(([^)]*)\)/);
+      r.facilityType = typeM ? normalize(typeM[1]).replace(/^[:\/\s]+|[:\/\s]+$/g, '') : '';
+      r.bankKey = normalize(name.replace(/\([^)]*\)/g, ' ')).replace(/^[:\/\s]+/, '').trim();
+      r.amountVal = a && a.length ? a[0] : null;
+      r.termMonths = a && a.length > 1 ? a[1] : null;
+      r.dateKey = '';
+      if (date) { var pd = parseDate(date.text); r.dateKey = normalize(pd ? pd.raw : date.text).replace(/\s+/g, ''); }
+      var note = recValue(r, /(ملاحظات)\s*[:\/]?/);
+      r.noteKey = note ? normalize(note.text).replace(/^[:\/\s\-–—]+/, '').replace(/^[—\-–]\s*/, '').trim() : '';
+      if (r.noteKey === '—') r.noteKey = '';
       if (a && a.length && p) checkPlan(a, p, inst.line);
       var days = delay && firstNumber(delay.text);
       r.delayDays = days || 0;
@@ -332,6 +349,95 @@
     if (delayed.length && cleanClaim) {
       add('delay-contradiction', 'important', 'consistency', 'تعارض بين إفادة الانتظام والتأخيرات المسجلة', 'يوجد سجل بتأخير ' + fmt(delayed[0].delayDays) + ' يوم مع عبارة تفيد بعدم وجود تأخير أو تعثر.', cleanClaim);
     }
+
+    // ───── Duplicate information (credit records and itemised entries) ─────
+    // A repeated bank name, label, heading or sentence is NOT a duplicate. Information is
+    // flagged only when several identifying details match for the same person/section and
+    // no stated detail conflicts. Wording stays cautious ("احتمال تكرار") because two
+    // genuinely separate facilities could in principle share a bank and an amount.
+    function recSummary(r) {
+      var parts = [valueAfter(r.line, recStart) || 'جهة غير مسماة'];
+      if (r.amountVal !== null && r.amountVal !== undefined) parts.push('مبلغ ' + fmt(r.amountVal) + (r.termMonths ? ' / ' + r.termMonths : ''));
+      if (r.installment) parts.push('قسط ' + fmt(r.installment));
+      if (r.dateKey) parts.push('تاريخ منح ' + r.dateKey);
+      return parts.join(' — ').slice(0, 120);
+    }
+    records.forEach(function (r2, j) {
+      for (var i = 0; i < j; i++) {
+        var r1 = records[i];
+        // Same owner only: a facility mentioned again under another person/section is a reference, not a duplicate record.
+        if (r1.section !== r2.section || r1.g !== r2.g) continue;
+        if (!r1.amountVal || r1.amountVal !== r2.amountVal) continue; // the amount must match; the bank name alone never counts
+        var pairs = [[r1.bankKey, r2.bankKey], [r1.installment, r2.installment], [r1.dateKey, r2.dateKey], [r1.facilityType, r2.facilityType]];
+        var matches = 1, conflicts = 0; // the matching amount already counted
+        pairs.forEach(function (fd) {
+          if (fd[0] && fd[1]) { if (fd[0] === fd[1]) matches++; else conflicts++; }
+        });
+        if (r1.termMonths && r2.termMonths && r1.termMonths !== r2.termMonths) conflicts++;
+        if (r1.noteKey && r2.noteKey && r1.noteKey !== r2.noteKey) conflicts++;
+        if (conflicts || matches < 3) continue;
+        var who = r2.section === 'guarantorCredit' ? 'للضامن ' + (r2.g ? ORDINALS[r2.g - 1] : '') :
+          r2.section === 'clientCredit' ? 'للعميل' : '';
+        add('duplicate-record', 'important', 'credit', 'احتمال تكرار سجل ائتماني: ' + (valueAfter(r2.line, recStart) || 'جهة غير مسماة').slice(0, 50),
+          'احتمال تكرار: ظهر السجل نفسه مرتين' + (who ? ' ' + who : '') + ' — الأول في السطر ' + r1.line.no + ': «' + recSummary(r1) + '»، والثاني في السطر ' + r2.line.no + ': «' + recSummary(r2) + '». تتطابق الجهة والمبلغ' +
+          (r1.installment && r2.installment ? ' والقسط' : '') + (r1.dateKey ? ' والتاريخ' : '') +
+          ' ولا تختلف أي من البيانات المذكورة في السجلين، فتحقق إن كان سجلاً واحداً كُتب مرتين أم تسهيلين منفصلين متطابقين فعلاً. تكرار اسم البنك وحده لم يُحتسب تكراراً.', r2.line);
+        break;
+      }
+    });
+
+    // Itemised money entries (expenses, income, assets, liabilities, obligations, ...):
+    // the label AND the amount (and any stated detail) must match within the same section.
+    var recordLineNos = {};
+    records.forEach(function (r) { r.lines.forEach(function (l) { recordLineNos[l.no] = 1; }); });
+    function stripNums(s) {
+      return normalize(String(s).replace(/\d[\d,٬.٫]*\d|\d+/g, ' ').replace(/(جنيه|جنيها|جنيهات)/g, ' '))
+        .replace(/[^\u0621-\u064A0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+    var itemEntries = [];
+    lines.forEach(function (l) {
+      if (l.heading || !l.c || recordLineNos[l.no]) return;
+      // Credit/guarantor records are handled above; the relationship section holds references to other people's facilities.
+      if (l.section === 'guarantors' || l.section === 'guarantorCredit' || l.section === 'clientCredit' || l.section === 'relationship') return;
+      var label = '', detail = '', amount = null, key = '';
+      var cm = l.c.match(/^([^:\d]{2,60}):\s*(.+)$/);
+      if (cm) {
+        label = cm[1].trim();
+        amount = firstNumber(cm[2]);
+        detail = stripNums(cm[2]);
+        key = stripNums(label + ' ' + detail);
+      } else {
+        // Colon-less short entry such as "ايجار المحل 2,000 شهريا". Prose sentences never qualify.
+        var words = l.c.split(/\s+/).filter(Boolean);
+        if (words.length < 2 || words.length > 10 || /[.!؟?؛]\s*$/.test(l.c)) return;
+        amount = firstNumber(l.c);
+        label = '';
+        detail = '';
+        key = stripNums(l.c);
+      }
+      if (amount === null || amount < 100) return;
+      var labelText = label || l.c;
+      if (/(اجمالي|مجموع|صافي|عدد|كود|رقم|تاريخ|مده|نسبه)/.test(labelText)) return;
+      // Basic-data fields legitimately restated elsewhere in the report are references, not duplicate entries.
+      if (/(اسم العميل|تاريخ الزياره|القائم بالزياره|مسئول المخاطر|النشاط الاساسي|النشاط الرئيسي|عنوان النشاط|موقع النشاط|الرقم القومي)/.test(labelText)) return;
+      itemEntries.push({ line: l, label: label, detail: detail, amount: amount, key: key, scope: l.section });
+    });
+    itemEntries.forEach(function (e2, j) {
+      for (var i = 0; i < j; i++) {
+        var e1 = itemEntries[i];
+        if (e1.scope !== e2.scope || e1.amount !== e2.amount) continue;
+        var detailConflict = !!(e1.detail && e2.detail && e1.detail !== e2.detail);
+        var sameLabel = !!(e1.label && e1.label === e2.label);
+        if (detailConflict) continue;
+        if (e1.key !== e2.key && !sameLabel) continue;
+        add('duplicate-entry', 'important', e2.line.section === 'obligations' ? 'credit' : 'finance',
+          'احتمال تكرار بند: ' + (e2.label || e2.line.c.slice(0, 50)),
+          'احتمال تكرار: ورد البند نفسه مرتين في قسم «' + SECTIONS[e2.line.section] + '» — الأول في السطر ' + e1.line.no + ': «' + e1.line.raw.trim().slice(0, 80) + '»، والثاني في السطر ' + e2.line.no + ': «' + e2.line.raw.trim().slice(0, 80) + '». يتطابق اسم البند وقيمته' +
+          (e1.detail && e1.detail === e2.detail ? ' وتفاصيله المذكورة' : '') +
+          '، فتحقق إن كان بنداً واحداً كُتب مرتين أم بندين منفصلين لهما القيمة نفسها. تكرار الاسم أو الوصف وحده دون تطابق القيمة لم يُحتسب تكراراً.', e2.line);
+        break;
+      }
+    });
 
     // ───── Monthly obligations ─────
     var oblig = inSection('obligations'), declared = null, parts = [], totalLine = null;
@@ -455,6 +561,151 @@
     need('relationship', 'important', 'docs', /(صله (ال)?قرابه|فحص القرابه|الدلتا)/, 'نتيجة فحص صلة القرابة غير مذكورة', 'اذكر نتيجة الفحص على نظام الشركة.', 'relationship');
     var relBody = inSection('relationship');
     if (relBody.length && !relBody.some(function (l) { return !l.heading && l.c; })) add('relationship-empty', 'important', 'docs', 'قسم نتيجة الفحص فارغ', 'العنوان موجود بدون نتيجة.', relBody[0]);
+
+    // ───── Family relationships: standardised presentation ─────
+    // Relatives detected in the relationship result are re-presented in one consistent
+    // wording and returned in `relationships`. Nothing is invented: a detail the report
+    // does not state is shown as "غير مذكور". The financed customer's name, activity,
+    // amount and code belong to that financed customer — not to the relative/guarantor.
+    var relationships = [], relationshipsText = '';
+    (function () {
+      // Boundaries keep "عم" from matching inside "عميل/العميل" and "اخ" inside longer words.
+      var REL_RAW = /(?:^|[\s/:،\-])(شقيقة|شقيق|أخته|اخته|أخت|اخت|أخوه|اخوه|أخو|اخو|أخ|اخ|زوجته|زوجها|زوجة|زوجه|زوج|والدته|والدتها|والدة|والده|والد|ابنته|ابنة|ابنها|ابنه|ابن|عمه|عم|خاله|خال|حماه|حماها|حما|قريبة|قريبه|قريب|نسيب|صهر)(?=$|[\s/:،.\-])/;
+      var REL_DISPLAY = {
+        'شقيق': 'شقيق العميل', 'شقيقه': 'شقيقة العميل', 'اخت': 'شقيقة العميل', 'اخته': 'شقيقة العميل',
+        'اخ': 'شقيق العميل', 'اخو': 'شقيق العميل', 'اخي': 'شقيق العميل', 'اخوه': 'شقيق العميل',
+        'زوج': 'زوج العميل', 'زوجها': 'زوج العميل', 'زوجه': 'زوجة العميل',
+        'والد': 'والد العميل', 'والده': 'والدة العميل', 'والدته': 'والدة العميل',
+        'ابن': 'ابن العميل', 'ابنه': 'ابن العميل', 'ابنها': 'ابن العميل', 'ابنته': 'ابنة العميل',
+        'عم': 'عم العميل', 'عمه': 'عم العميل', 'خال': 'خال العميل', 'خاله': 'خال العميل',
+        'حما': 'حما العميل', 'حماه': 'حما العميل', 'حماها': 'حما العميل',
+        'قريب': 'قريب العميل', 'قريبه': 'قريبة العميل', 'نسيب': 'نسيب العميل', 'صهر': 'صهر العميل'
+      };
+      var FEMALE = { 'شقيقه': 1, 'اخت': 1, 'اخته': 1, 'زوجه': 1, 'والده': 1, 'والدته': 1, 'ابنته': 1, 'عمه': 1, 'خاله': 1, 'قريبه': 1 };
+      function cleanName(s) {
+        s = String(s || '').split(/\s+-\s+/)[0].split(/\s+(?:وهو|وهي|وهذا|وهذه)\s+/)[0];
+        s = s.replace(/\s+(?:ضامن|كفيل|عميل لدينا|صاحب تمويل).*$/, '');
+        return s.replace(/[\/,.:؛-]+$/g, '').replace(/\s+/g, ' ').trim();
+      }
+      function cleanField(s) {
+        s = String(s || '').split(/\s+-\s+/)[0].split(/\s+(?:مبلغ|كود العميل|كود|وهو|وهي)\s+/)[0];
+        return s.replace(/[\/,.:؛-]+$/g, '').replace(/\s+/g, ' ').trim().slice(0, 50);
+      }
+      function validName(s) {
+        return !!s && s.split(' ').filter(Boolean).length >= 2 && !/\d/.test(s) && s.length <= 60 &&
+          !/(نشاط|مبلغ|كود|تمويل فعال|صله قرابه)/.test(normalize(s));
+      }
+      function fieldAfter(raw, re) {
+        var m = raw.match(re);
+        if (!m) return '';
+        var v = cleanName(m[1]);
+        return validName(v) ? v : '';
+      }
+
+      var raws = [];
+      relBody.forEach(function (l) {
+        if (l.heading || !l.raw.trim()) return;
+        var t = l.raw.trim().replace(/^[•●▪\-–—*]+\s*/, '').replace(/^\d{1,2}\s*[.)\-–]\s*/, '').trim();
+        if (!t) return;
+        var starts = REL_RAW.test(t) || /(ويدعى|وتدعى|يدعى|تدعى)/.test(t);
+        if (!starts && raws.length && /(نشاط|مبلغ|كود|باسم|ضامن|كفيل|عميل لدينا|تمويل)/.test(normalize(t))) {
+          raws[raws.length - 1].text += ' - ' + t; // continuation line carrying the previous relative's details
+          return;
+        }
+        if (starts) raws.push({ text: t, line: l });
+      });
+
+      var parsed = [];
+      raws.forEach(function (r) {
+        var raw = r.text, norm = normalize(raw);
+        var relM = raw.match(REL_RAW);
+        var relNorm = relM ? normalize(relM[1]) : '';
+        var relation = REL_DISPLAY[relNorm] || (relM ? relM[1].trim() + ' العميل' : 'صلة قرابة بالعميل');
+        var name = fieldAfter(raw, /(?:ويدعى|وتدعى|يدعى|تدعى|ويسمى|يسمى)\s*\/?\s*:?\s*([^\-–—،,؛;]+)/) ||
+                   fieldAfter(raw, /(?:اسمه|اسمها|الاسم)\s*\/?\s*:?\s*([^\-–—،,؛;]+)/);
+        if (!name && relM) {
+          var rest = raw.slice(relM.index + relM[0].length)
+            .replace(/^\s*(?:العميل|لدى العميل|عند العميل)\s*/, '').replace(/^\s*[\/\-:،]\s*/, '');
+          var cand = cleanName(rest);
+          if (validName(cand)) name = cand;
+        }
+        if (!name) return;
+
+        var financed = fieldAfter(raw, /(?:تمويل\s*(?:فعال|نشط|قائم)|ضامن[^-\n]{0,40}?|كفيل[^-\n]{0,40}?|عميل\s*(?:لدينا\s*)?)\s+باسم\s*\/?\s*:?\s*([^\-–—،,؛;]+)/) ||
+                       fieldAfter(raw, /باسم\s*\/?\s*:?\s*([^\-–—،,؛;]+)/);
+        var actM = raw.match(/(?:نشاطه|نشاطها|النشاط|نشاط)\s*\/?\s*:?\s*([^\-–—،,؛;]+)/);
+        var activity = actM ? cleanField(actM[1]) : '';
+        if (activity.length < 2 || /^(العميل|نشاط)$/.test(activity)) activity = '';
+        var amtM = raw.match(/(?:مبلغ\s*(?:التمويل|القرض)?|مبلغه|مبلغها|قيمة التمويل|قيمه التمويل)\s*\/?\s*:?\s*(\d[\d,٬.٫]*\d|\d+)/);
+        var amount = amtM ? firstNumber(amtM[1]) : null;
+        var codeM = raw.match(/(?:كود العميل|كود|رقم العميل)\s*\/?\s*:?\s*(\d[\d\s]*\d|\d+)/);
+        var code = codeM ? codeM[1].replace(/\s+/g, '') : '';
+
+        var nameNorm = normalize(name);
+        var asGuarantor = /(ضامن|كفيل)/.test(norm);
+        var asCustomer = /(وهو عميل|وهي عميل|عميل لدينا|لديه تمويل|لها تمويل|له تمويل|صاحب تمويل)/.test(norm);
+        if (guarantors.some(function (g) { return g.name === nameNorm; })) asGuarantor = true;
+        if (client && client.value && normalize(client.value) === nameNorm) asCustomer = true;
+
+        var rec = {
+          relation: relation, name: name, female: !!FEMALE[relNorm],
+          asGuarantor: asGuarantor, asCustomer: asCustomer, active: /(فعال|نشط|قائم)/.test(norm),
+          financedCustomerName: financed || null, activity: activity || null,
+          amount: amount, customerCode: code || null, line: r.line
+        };
+        var existing = null;
+        parsed.forEach(function (p) { if (normalize(p.name) === nameNorm) existing = p; });
+        if (existing) {
+          ['financedCustomerName', 'activity', 'amount', 'customerCode'].forEach(function (k) { if (!existing[k] && rec[k]) existing[k] = rec[k]; });
+          existing.asGuarantor = existing.asGuarantor || rec.asGuarantor;
+          existing.asCustomer = existing.asCustomer || rec.asCustomer;
+          existing.active = existing.active || rec.active;
+        } else parsed.push(rec);
+      });
+
+      relationships = parsed.map(function (p) {
+        var pronoun = p.female ? 'وهي' : 'وهو';
+        var parts = [];
+        if (p.asGuarantor && p.asCustomer) {
+          parts.push(pronoun + (p.female ? ' ضامنة وعميلة لدينا' : ' ضامن وعميل لدينا') +
+            (p.financedCustomerName && normalize(p.financedCustomerName) !== normalize(p.name) ? ' في تمويل باسم / ' + p.financedCustomerName : ''));
+        } else if (p.asGuarantor) {
+          parts.push(p.financedCustomerName
+            ? pronoun + (p.female ? ' ضامنة' : ' ضامن') + ' لدينا في تمويل ' + (p.active ? 'فعال ' : '') + 'باسم / ' + p.financedCustomerName
+            : pronoun + (p.female ? ' ضامنة لدينا' : ' ضامن لدينا'));
+        } else if (p.asCustomer) {
+          parts.push(pronoun + (p.female ? ' عميلة لدينا' : ' عميل لدينا') +
+            (p.financedCustomerName && normalize(p.financedCustomerName) !== normalize(p.name) ? ' باسم / ' + p.financedCustomerName : ''));
+        } else {
+          parts.push('دوره' + (p.female ? 'ا' : '') + ' غير مذكور في التقرير');
+        }
+        if (p.financedCustomerName || p.activity || p.amount !== null || p.customerCode) {
+          if (p.activity) parts.push('نشاط / ' + p.activity);
+          else if (p.financedCustomerName) parts.push('نشاط العميل المموّل غير مذكور في التقرير');
+          if (p.amount !== null) parts.push('مبلغ / ' + fmt(p.amount));
+          else if (p.financedCustomerName) parts.push('مبلغ التمويل غير مذكور في التقرير');
+          if (p.customerCode) parts.push('كود العميل / ' + p.customerCode);
+          else if (p.financedCustomerName) parts.push('كود العميل غير مذكور في التقرير');
+        } else {
+          parts.push('بيانات أي تمويل مرتبط به غير مذكورة في التقرير');
+        }
+        return {
+          relation: p.relation, name: p.name,
+          role: p.asGuarantor && p.asCustomer ? 'ضامن وعميل' : p.asGuarantor ? 'ضامن' : p.asCustomer ? 'عميل' : null,
+          financedCustomerName: p.financedCustomerName, activity: p.activity,
+          amount: p.amount, customerCode: p.customerCode, line: p.line.no,
+          text: p.relation + (p.female ? ' وتدعى / ' : ' ويدعى / ') + p.name + ' - ' + parts.join(' - ')
+        };
+      });
+
+      if (relationships.length) {
+        relationshipsText = 'تبين بالفحص ان يوجد صلة قرابة لدي العميل وهي كالاتي:\n\n' +
+          relationships.map(function (r, i) { return (i + 1) + '. ' + r.text; }).join('\n');
+        add('relationship-format', 'optional', 'docs', 'صلة القرابة بالعميل — الصيغة الموحدة المقترحة',
+          relationshipsText + '\n\nتنبيه: اسم العميل المموّل ونشاطه ومبلغ تمويله وكود عميله — عند ذكرها أعلاه — تخص ذلك العميل المموّل نفسه، ولا تُعد التزامات شخصية للقريب أو الضامن ما لم ينص التقرير صراحة على خلاف ذلك. الفاحص لا يعدّل التقرير تلقائياً؛ عدّل الصيغة يدوياً إن لزم.',
+          parsed[0].line, 'relationship');
+      }
+    })();
     need('field-inquiry', 'optional', 'docs', /(استعلام ميداني|بالسؤال|سؤال الجيران|الجيران|الموردين|المورد|اهل المنطقه|تم الاستعلام)/, 'الاستعلام الميداني غير مذكور', 'يمكن ذكر نتيجة سؤال الجيران أو الموردين.', 'docs');
 
     var verdict = field(/(^تقييم العميل|^التوصيه|^الراي النهائي)/);
@@ -477,7 +728,7 @@
 
     var order = { critical: 0, important: 1, optional: 2 };
     findings.sort(function (a, b) { return order[a.severity] - order[b.severity] || (a.line || 1e9) - (b.line || 1e9); });
-    return { findings: findings, words: (all.match(/\S+/g) || []).length, guarantors: guarantors.length, records: records.length };
+    return { findings: findings, words: (all.match(/\S+/g) || []).length, guarantors: guarantors.length, records: records.length, relationships: relationships, relationshipsText: relationshipsText };
   }
 
   function checkLanguage(lines, add) {
@@ -485,7 +736,7 @@
     // Common dropped hamza / taa marbuta; reported once as a single optional note.
     var soft = { 'اداره': 'إدارة', 'الاداره': 'الإدارة', 'الحاله': 'الحالة', 'الشركه': 'الشركة', 'الزياره': 'الزيارة', 'نتيجه': 'نتيجة', 'اجمالي': 'إجمالي', 'الشهريه': 'الشهرية', 'اسماء': 'أسماء', 'القرابه': 'القرابة', 'زياره': 'زيارة', 'اقساط': 'أقساط' };
     var L = '\u0621-\u065F';
-    var softFound = [], softLine = null, repeated = {};
+    var softFound = [], softLine = null;
     var arabicDigits = null, latinDigits = null;
 
     lines.forEach(function (l) {
@@ -504,10 +755,9 @@
       if ((raw.match(/\(/g) || []).length !== (raw.match(/\)/g) || []).length) add('parens', 'optional', 'language', 'أقواس غير مكتملة', 'عدد أقواس الفتح لا يساوي أقواس الإغلاق.', l);
       var longest = l.n.split(/[.!؟?؛]/).reduce(function (m, s) { return Math.max(s.split(' ').length, m); }, 0);
       if (longest > 60) add('long', 'optional', 'language', 'جملة أو فقرة طويلة جداً', 'تقسيمها إلى نقاط يسهل القراءة (' + longest + ' كلمة متصلة).', l);
-      if (l.c.length > 35) {
-        if (repeated[l.c]) add('dup-line', 'important', 'language', 'سطر مكرر', 'نفس النص مكتوب أيضاً في السطر ' + repeated[l.c] + '.', l);
-        else repeated[l.c] = l.no;
-      }
+      // No generic repeated-line warning: a repeated sentence, heading or necessary
+      // reference is not duplicated information. Genuine duplicates are detected
+      // contextually above (duplicate-record / duplicate-entry / guarantor-duplicate).
       if (/[٠-٩]/.test(raw)) arabicDigits = arabicDigits || l;
       if (/\d/.test(raw)) latinDigits = latinDigits || l;
     });
