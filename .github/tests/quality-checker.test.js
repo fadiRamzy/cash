@@ -1,4 +1,4 @@
-// Credit report quality checker. No dependencies:
+// Report quality checker (فحص جودة التقرير). No dependencies:
 //   node --test .github/tests/quality-checker.test.js
 'use strict';
 const test = require('node:test');
@@ -77,6 +77,97 @@ test('different structures are accepted and ids survive edits elsewhere', () => 
   const a = run(GOOD + '\nالمحل في في السوق').find((f) => f.rule === 'dup-word');
   const b = run('سطر جديد\n' + GOOD + '\nالمحل في في السوق').find((f) => f.rule === 'dup-word');
   assert.strictEqual(a.id, b.id);
+});
+
+test('duplicate detection flags duplicated information, not repeated names, labels or prose', () => {
+  const rec = 'الشركة : بنك مصر\nتاريخ المنح : 01/03/2025\nمبلغ القرض : 150,000 / 24\nقسط شهرى : 7,000';
+  const dup = run(GOOD.replace(rec, rec + '\n' + rec)).find((f) => f.rule === 'duplicate-record');
+  assert.ok(dup, 'duplicate-record expected');
+  assert.ok(dup.title.includes('احتمال تكرار'));
+  assert.ok(dup.explanation.includes('150,000') && dup.explanation.includes('7,000'), 'both entries shown');
+  // Same bank with a different amount/installment/date is a separate facility, not a duplicate.
+  hasNot(GOOD.replace(rec, rec + '\nالشركة : بنك مصر\nتاريخ المنح : 02/04/2026\nمبلغ القرض : 80,000 / 12\nقسط شهرى : 7,200'), 'duplicate-record');
+  hasNot(GOOD.replace(rec, rec + '\nالشركة : بنك مصر\nتاريخ المنح : 02/04/2026\nمبلغ القرض : 150,000 / 24\nقسط شهرى : 7,000'), 'duplicate-record');
+  // Same bank and amount but a different installment is not flagged either.
+  hasNot(GOOD.replace(rec, rec + '\nالشركة : بنك مصر\nتاريخ المنح : 01/03/2025\nمبلغ القرض : 150,000 / 36\nقسط شهرى : 5,000'), 'duplicate-record');
+  // The same record mentioned under the guarantor is a reference to another person's file.
+  hasNot(GOOD.replace('السجل الائتماني للضامن الأول :\nلا يوجد سجل ائتماني', 'السجل الائتماني للضامن الأول :\n' + rec), 'duplicate-record');
+  // Itemised money entries: matching label + amount + detail in one section.
+  const entry = run(GOOD.replace('المصروفات : 20,000', 'المصروفات : 20,000\nايجار المحل : 2,000\nايجار المحل : 2,000')).find((f) => f.rule === 'duplicate-entry');
+  assert.ok(entry && entry.title.includes('احتمال تكرار'));
+  assert.ok(entry.explanation.includes('ايجار المحل : 2,000'));
+  hasNot(GOOD.replace('المصروفات : 20,000', 'المصروفات : 20,000\nايجار المحل : 2,000\nايجار المحل : 3,000'), 'duplicate-entry');
+  hasNot(GOOD.replace('المصروفات : 20,000', 'المصروفات : 20,000\nايجار : 2,000 المحل\nايجار : 2,000 السكن'), 'duplicate-entry');
+  // Repeated prose sentences and headings are not duplicate information.
+  const prose = 'السمعة في السوق المحلي طيبة جداً بين العملاء والتجار والجيران هنا';
+  hasNot(GOOD + '\n' + prose + '\n' + prose + '\nتفاصيل النشاط :\nتفاصيل النشاط :', 'dup-line');
+  hasNot(GOOD + '\n' + prose + '\n' + prose + '\nتفاصيل النشاط :\nتفاصيل النشاط :', 'duplicate-entry');
+  // A guarantor named again in his own credit block is a legitimate reference;
+  // the same name twice inside the guarantors list itself is a probable duplicate.
+  hasNot(GOOD.replace('السجل الائتماني للضامن الأول :', 'السجل الائتماني للضامن الأول :\n1. خالد احمد علي - اخ العميل'), 'guarantor-duplicate');
+  const gDup = run(GOOD.replace('1. خالد احمد علي - اخ العميل', '1. خالد احمد علي - اخ العميل\n2. خالد احمد علي - اخ العميل')).find((f) => f.rule === 'guarantor-duplicate');
+  assert.ok(gDup && gDup.title.includes('احتمال تكرار'));
+});
+
+test('family relationships are presented in the standard format without inventing details', () => {
+  const rel = [
+    'نتيجة الفحص ( صلة القرابة ) :',
+    'تبين بالفحص ان يوجد صلة قرابة لدي العميل وهي كالاتي:',
+    '1. شقيق العميل ويدعى / اسامه محمد عبدالمولى - وهو ضامن لدينا في تمويل فعال باسم / محمد ناصر محمد على - نشاط / مشغل ملابس - مبلغ / 49,000 - كود العميل / 336683',
+    '2. ابن العميل ويدعى / عمر محمد علي',
+  ].join('\n');
+  const out = Checker.analyze(rel, { today });
+  assert.strictEqual(out.relationships.length, 2);
+  const [first, second] = out.relationships;
+  assert.strictEqual(first.relation, 'شقيق العميل');
+  assert.strictEqual(first.name, 'اسامه محمد عبدالمولى');
+  assert.strictEqual(first.role, 'ضامن');
+  assert.strictEqual(first.financedCustomerName, 'محمد ناصر محمد على');
+  assert.strictEqual(first.activity, 'مشغل ملابس');
+  assert.strictEqual(first.amount, 49000);
+  assert.strictEqual(first.customerCode, '336683');
+  // Missing details stay missing and are labelled as such; the relative's role is not guessed.
+  assert.strictEqual(second.role, null);
+  assert.strictEqual(second.activity, null);
+  assert.strictEqual(second.amount, null);
+  assert.ok(second.text.includes('غير مذكور'));
+  assert.strictEqual(out.relationshipsText,
+    'تبين بالفحص ان يوجد صلة قرابة لدي العميل وهي كالاتي:\n\n' +
+    '1. شقيق العميل ويدعى / اسامه محمد عبدالمولى - وهو ضامن لدينا في تمويل فعال باسم / محمد ناصر محمد على - نشاط / مشغل ملابس - مبلغ / 49,000 - كود العميل / 336683\n' +
+    '2. ابن العميل ويدعى / عمر محمد علي - دوره غير مذكور في التقرير - بيانات أي تمويل مرتبط به غير مذكورة في التقرير');
+  assert.ok(out.findings.some((f) => f.rule === 'relationship-format'));
+  // No relationship stated: no entries and no invented standard text.
+  const none = Checker.analyze(GOOD, { today });
+  assert.deepStrictEqual(none.relationships, []);
+  assert.strictEqual(none.relationshipsText, '');
+  // A relative who is also listed as this report's guarantor gets the guarantor role.
+  const matched = Checker.analyze([
+    'اسماء الضمان :', '1. اسامه محمد عبدالمولى - اخ العميل',
+    'نتيجة الفحص ( صلة القرابة ) :', 'شقيق العميل ويدعى / اسامه محمد عبدالمولى',
+  ].join('\n'), { today });
+  assert.strictEqual(matched.relationships[0].role, 'ضامن');
+});
+
+test('feature is renamed and the report page check button sits beside the copy button', () => {
+  const main = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
+  const page = fs.readFileSync(path.join(__dirname, '../../quality/index.html'), 'utf8');
+  const engine = fs.readFileSync(path.join(__dirname, '../../quality/checker.js'), 'utf8');
+  const oldName = 'فاحص جودة ' + 'التقرير'; // built indirectly so this file stays free of the old name too
+  for (const src of [main, page, engine]) {
+    assert.ok(!src.includes(oldName), 'old feature name must be gone');
+  }
+  assert.ok(page.includes('<title>فحص جودة التقرير</title>'));
+  assert.ok(page.includes('<h1>فحص جودة التقرير</h1>'));
+  assert.ok(main.includes('>فحص جودة التقرير</a>'));
+  assert.ok(main.includes('<script src="quality/checker.js"></script>'));
+  const copyAt = main.indexOf('نسخ التقرير كاملاً');
+  const checkAt = main.indexOf('فحص التقرير</button>');
+  const editAt = main.indexOf('تعديل البيانات');
+  assert.ok(copyAt > -1 && checkAt > copyAt && editAt > checkAt, 'check button must follow the copy button');
+  assert.ok(main.includes('id="reportQualityResults"'));
+  const fn = main.slice(main.indexOf('function checkReport'), main.indexOf('function copyReport'));
+  assert.ok(fn.includes('buildPlainText()') && fn.includes('ReportChecker.analyze'));
+  assert.ok(!fn.includes('copyReport(') && !fn.includes('resetFormData'), 'checking must not copy or reset the report');
 });
 
 test('hostile and large input finishes quickly; no network or storage in the feature', () => {

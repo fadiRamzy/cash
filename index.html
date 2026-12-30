@@ -208,6 +208,18 @@ input::placeholder,textarea::placeholder{color:var(--c-text-hint);font-size:13px
 .btn-edit{background:#fff;color:var(--c-text-muted);border:1.5px solid var(--c-border-strong);border-radius:var(--radius);padding:14px 20px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:var(--font-ar);display:flex;align-items:center;gap:8px;justify-content:center;transition:all .2s var(--ease)}
 .btn-edit:hover{background:var(--c-bg);border-color:var(--c-primary-mid);color:var(--c-primary)}
 .btn-copy svg,.btn-edit svg{width:15px;height:15px;stroke:currentColor;flex-shrink:0}
+.quality-results{margin:22px 28px 0;border:1px solid var(--c-border);border-radius:var(--radius);background:#fff;padding:16px 18px}
+.quality-results h3{font-size:14px;color:var(--c-text);margin-bottom:8px}
+.quality-verdict{font-weight:700;font-size:13.5px;margin-bottom:10px}
+.quality-item{border:1px solid rgba(28,42,58,.1);border-right:4px solid var(--c-primary);border-radius:10px;padding:11px 13px;margin-bottom:9px}
+.quality-item.critical{border-right-color:#C24545}
+.quality-item.important{border-right-color:#B8790A}
+.quality-item h4{font-size:14px}
+.quality-item p{font-size:13px;white-space:pre-wrap}
+.quality-meta{font-size:11.5px;color:#67728A;margin:3px 0}
+.quality-excerpt{font-size:12.5px;background:#F7F8FA;border-radius:6px;padding:4px 8px;margin-top:5px;overflow-wrap:anywhere}
+.quality-note{font-size:12.5px;color:#67728A;border-top:1px solid rgba(28,42,58,.09);margin-top:14px;padding-top:10px}
+@media(max-width:640px){.quality-results{margin:16px 18px 0}}
 
 /* ─── TOAST ─── */
 .toast{position:fixed;top:24px;left:50%;transform:translateX(-50%) translateY(-8px);background:var(--c-success);color:#fff;padding:13px 28px;border-radius:var(--radius);font-size:13.5px;font-weight:600;z-index:9999;opacity:0;transition:opacity .3s var(--ease),transform .3s var(--ease);pointer-events:none;font-family:var(--font-ar);white-space:nowrap;box-shadow:var(--shadow-lg)}
@@ -268,7 +280,7 @@ input::placeholder,textarea::placeholder{color:var(--c-text-hint);font-size:13px
       <span class="iscore-btn-text-desktop">الاستعلام الائتماني - iScore</span>
       <span class="iscore-btn-text-mobile">الاستعلام الائتماني - الايسكور</span>
     </a>
-    <a href="quality/index.html" class="header-iscore-btn" style="margin-inline-start:0" title="فحص جودة التقرير قبل نسخه">فاحص جودة التقرير</a>
+    <a href="quality/index.html" class="header-iscore-btn" style="margin-inline-start:0" title="فحص جودة التقرير قبل نسخه">فحص جودة التقرير</a>
   </div>
   <div class="progress-bar">
     <div class="progress-fill" id="progressFill" style="width:12.5%"></div>
@@ -496,7 +508,14 @@ input::placeholder,textarea::placeholder{color:var(--c-text-hint);font-size:13px
       <div class="report-body" id="reportBody"></div>
       <div class="report-actions">
         <button class="btn-copy" onclick="copyReport()"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> نسخ التقرير كاملاً</button>
+        <button class="btn-edit" onclick="checkReport()"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> فحص التقرير</button>
         <button class="btn-edit" onclick="goToStep(1)"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> تعديل البيانات</button>
+      </div>
+      <div id="reportQualityResults" class="quality-results hidden" aria-live="polite">
+        <h3>فحص جودة التقرير</h3>
+        <div id="reportQualityVerdict" class="quality-verdict"></div>
+        <div id="reportQualityFindings"></div>
+        <p class="quality-note">الفحص آلي بقواعد محلية على جهازك فقط، ولا يُغيّر التقرير تلقائياً. هو يقيّم اكتمال التقرير ووضوحه فقط، ولا يقيّم العميل. التقييم الائتماني والتوصية مسئولية الموظف دائماً.</p>
       </div>
     </div>
   </div>
@@ -540,6 +559,7 @@ input::placeholder,textarea::placeholder{color:var(--c-text-hint);font-size:13px
   </div>
 </div>
 
+<script src="quality/checker.js"></script>
 <script>
 // ════════════════════════════════════════
 //  STATE
@@ -1703,6 +1723,50 @@ function buildPlainText() {
   }
 
   return o;
+}
+
+// فحص جودة التقرير الحالي (نفس نص "نسخ التقرير كاملاً") دون تغيير التقرير أو البيانات.
+function checkReport() {
+  const panel = document.getElementById('reportQualityResults');
+  const verdictEl = document.getElementById('reportQualityVerdict');
+  const listEl = document.getElementById('reportQualityFindings');
+  if (!panel || !window.ReportChecker) { showToast('تعذر تحميل أداة فحص جودة التقرير'); return; }
+  const findings = window.ReportChecker.analyze(buildPlainText()).findings || [];
+  const counts = { critical: 0, important: 0, optional: 0 };
+  findings.forEach(f => { if (Object.prototype.hasOwnProperty.call(counts, f.severity)) counts[f.severity]++; });
+  verdictEl.textContent = (counts.critical ? 'التقرير يحتاج استكمال قبل النسخ' :
+    counts.important ? 'التقرير يحتاج مراجعة' : 'لا توجد ملاحظات مؤثرة قائمة') +
+    ' — حرجة: ' + counts.critical + ' • مهمة: ' + counts.important + ' • اختيارية: ' + counts.optional;
+  listEl.textContent = '';
+  if (!findings.length) {
+    const p = document.createElement('p');
+    p.textContent = 'لا توجد ملاحظات — التقرير مكتمل وفق قواعد الفحص المحلية.';
+    listEl.appendChild(p);
+  }
+  findings.forEach(f => {
+    const box = document.createElement('div');
+    box.className = 'quality-item ' + f.severity;
+    const h = document.createElement('h4');
+    h.textContent = f.title || '';
+    box.appendChild(h);
+    const meta = document.createElement('div');
+    meta.className = 'quality-meta';
+    meta.textContent = 'القسم: ' + (f.section || '') + (f.line ? ' — سطر ' + f.line : '') + ' • ' +
+      ((window.ReportChecker.AREAS && window.ReportChecker.AREAS[f.area]) || '');
+    box.appendChild(meta);
+    const p = document.createElement('p');
+    p.textContent = f.explanation || '';
+    box.appendChild(p);
+    if (f.excerpt) {
+      const ex = document.createElement('div');
+      ex.className = 'quality-excerpt';
+      ex.textContent = f.excerpt;
+      box.appendChild(ex);
+    }
+    listEl.appendChild(box);
+  });
+  panel.classList.remove('hidden');
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function copyReport() {

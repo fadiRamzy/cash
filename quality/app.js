@@ -1,4 +1,4 @@
-/* واجهة فاحص الجودة. Everything stays in memory: no storage, no network. */
+/* واجهة فحص جودة التقرير. Everything stays in memory: no storage, no network. */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
