@@ -627,9 +627,12 @@
     }
 
     // ───── Credit-policy completeness checks (quality only — never approval rules) ─────
-    // A. Requested financing above EGP 200,000 up to EGP 292,000 inclusive: the report must
-    // explicitly confirm the commercial register or tax card was reviewed. Merely mentioning
-    // (or requesting) the document does not count as reviewing it.
+    // A. NEW files only, requested financing above EGP 200,000 up to EGP 292,000
+    // inclusive: remind to review availability of the commercial register OR the
+    // tax card (never both). Renewal files are exempt from this rule, and an
+    // unknown file type is never assumed to be new. Merely mentioning (or
+    // requesting) a document does not count as reviewing it. This is a reminder
+    // to review the document — never an automatic credit decision.
     function addFinancingCandidate(v, line) {
       if (v === null || v === undefined) return;
       if (!financingCandidates.some(function (c) { return c.value === v && c.line.no === line.no; })) financingCandidates.push({ value: v, line: line });
@@ -638,6 +641,8 @@
     lines.forEach(function (l) {
       var labelled = l.c.match(/(المبلغ المقترح|مبلغ التمويل المقترح|قيمه التمويل المقترح|التمويل المطلوب|المبلغ المطلوب)\s*[:\/]?\s*(.*)$/);
       if (labelled) addFinancingCandidate(firstNumber(labelled[2]), l);
+      var opsAmount = l.c.match(/^تقييم العمليات\s*[:\/]?\s*(.*)$/);
+      if (opsAmount) addFinancingCandidate(firstNumber(opsAmount[1]), l);
       if (l.section === 'final') {
         var plan = l.c.match(new RegExp('(' + NUM_SRC + ')\\s*(?:جنيه)?\\s*(?:/|\\\\|\\-)\\s*(\\d{1,3})(?![\\d\\/\\-])'));
         if (plan) addFinancingCandidate(firstNumber(plan[1]), l);
@@ -649,14 +654,21 @@
     var reviewVerb = '(?:مراجع|فحص|اطلاع|اطلع|تحقق|معاين|راجع|شاهد)';
     var docReviewed = new RegExp(reviewVerb + '[^\\n]{0,80}' + docPhrase).test(all) ||
       new RegExp(docPhrase + '[^\\n]{0,80}' + reviewVerb).test(all);
+    // File type from the report context (status field, Operations Evaluation,
+    // renewal amount, or equivalent Arabic wording anywhere). A renewal signal
+    // always wins over a new-file signal: never assume a renewal is new, and
+    // never treat an unknown type as new.
+    var renewalSignal = /(عميل تجديد|ملف تجديد|عميل مجدد|ملف مجدد|حاله تجديد|(?:الحاله|نوع العميل|تصنيف العميل)\s*[:\/]\s*تجديد|تجديد (?:العميل|الملف)|اعاده تجديد|تجديدي|قيمه التجديد\s*[:\/]\s*\S|تقييم العمليات\s*[:\/]\s*(?:عميل\s+)?تجديد)/.test(all);
+    var newFileSignal = /(عميل جديد|ملف جديد|عميل مستجد|ملف مستجد|حاله جديده|حاله جديد|(?:الحاله|نوع العميل|تصنيف العميل)\s*[:\/]\s*جديد(?:ه)?(?=$|[\s\/\-،])|اول تعامل|اول مره|تعامل اول|فتح ملف جديد|تقييم العمليات\s*[:\/]\s*(?:عميل\s+)?جديد(?:ه)?(?=$|[\s\/\-،]))/.test(all);
+    var isNewFile = newFileSignal && !renewalSignal;
     var largeCandidate = null;
     for (var ci = 0; ci < financingCandidates.length; ci++) {
       var cv = financingCandidates[ci].value;
       if (cv > 200000 && cv <= 292000) { largeCandidate = financingCandidates[ci]; break; }
     }
-    if (largeCandidate && !docReviewed) {
+    if (largeCandidate && isNewFile && !docReviewed) {
       add('doc-review-large-financing', 'important', 'docs', 'مراجعة السجل التجاري أو البطاقة الضريبية غير مذكورة لتمويل ' + fmt(largeCandidate.value),
-        'اذكر مراجعة السجل التجاري أو البطاقة الضريبية للنشاط.', largeCandidate.line);
+        'راجع توافر السجل التجاري أو البطاقة الضريبية للملف الجديد.', largeCandidate.line);
     }
 
     // B. Seasonal financing (all amounts). Only loans the report itself identifies as seasonal
@@ -667,10 +679,24 @@
     }
     var seasonalLines = lines.filter(function (l) { return isSeasonalText(l.c); });
     var livestockLines = lines.filter(function (l) { return /(مواشي|ماشيه|رؤوس|رءوس|روس|ثروه حيوانيه|ابقار|جاموس|اغنام|ماعز)/.test(l.c); });
-    var livestockFinancing = /(تمويل|قرض)[^\n]{0,30}(مواشي|ماشيه|ثروه حيوانيه)/.test(all) || /(مواشي|ماشيه)[^\n]{0,30}(تمويل|قرض)/.test(all);
+    var livestockFinancing = /(تمويل|قرض)[^\n]{0,30}(مواشي|ماشيه|ثروه حيوانيه|ابقار|جاموس|اغنام|ماعز)/.test(all) || /(مواشي|ماشيه|ثروه حيوانيه|ابقار|جاموس|اغنام|ماعز)[^\n]{0,30}(تمويل|قرض)/.test(all);
+    var NUMWORD = '(?:احد عشر|اثنا عشر|واحد|واحده|اثنان|اثنتان|اثنين|ثلاثه|ثلاث|اربعه|اربع|خمسه|خمس|خمسون|خمسين|سته|ست|سبعه|سبع|ثمانيه|ثمان|تسعه|تسع|عشره|عشر|عشرون|عشرين|ثلاثون|مائه|مئه)';
     if ((seasonalLines.length || livestockFinancing) && livestockLines.length) {
-      var hasHeadCount = /(\d[\d,]*\s*(رأس|راس|رؤوس|رءوس|روس))|((عدد الرؤوس|عدد الروس|رؤوس الماشيه|رءوس الماشيه)[^\n]{0,30}\d)/.test(all);
-      if (!hasHeadCount) {
+      // Only a count the report ties to the inspection itself counts. A general
+      // ownership/inventory figure ("يمتلك 50 رأس ماشية") is not an inspected
+      // count unless the report clearly says those heads were inspected.
+      var HEAD_UNIT = '(?:رأس|راس|رؤوس|رءوس|روس)';
+      var inspectedPatterns = [
+        new RegExp('(?:معاين|فحص|مشاهد|عاين|شاهد|اطلع)[^\\n0-9]{0,60}(?:\\d[\\d,]*|' + NUMWORD + ')\\s*' + HEAD_UNIT),
+        new RegExp('\\d[\\d,]*\\s*' + HEAD_UNIT + '[^\\n]{0,50}(?:تمت? معاينتها|تمت? مشاهدتها|تم فحصها|فحصها|معاينته|شاهدناها|عايناها)'),
+        new RegExp('(?:عدد الرؤوس|عدد الروس)[^\\n]{0,40}(?:معاين|مشاهد|مفحوص)[^\\n]{0,30}(?:\\d|' + NUMWORD + ')'),
+        new RegExp('(?:تم عد|عد|جرد)(?=\\s*\\d)[^\\n]{0,30}\\d[\\d,]*\\s*' + HEAD_UNIT),
+        new RegExp('\\d[\\d,]*\\s*' + HEAD_UNIT + '[^\\n]{0,40}المعاين')
+      ];
+      var hasInspectedCount = livestockLines.some(function (l) {
+        return inspectedPatterns.some(function (re) { return re.test(l.c); });
+      });
+      if (!hasInspectedCount) {
         // Prefer the inspection sentence (e.g. "تم فحص نشاط المواشي") as the anchor to replace.
         var stockLine = null;
         for (var si = 0; si < livestockLines.length; si++) {
@@ -678,15 +704,43 @@
         }
         if (!stockLine) stockLine = livestockLines[0];
         add('seasonal-livestock-count', 'important', 'business', 'عدد رؤوس الماشية المعاينة غير مذكور',
-          'وضح عدد رؤوس الماشية التي تمت معاينتها.', stockLine);
+          'اذكر عدد رؤوس الماشية التي تمت معاينتها.', stockLine);
       }
+    }
+    function holdingWantedText(missing) {
+      var parts = missing.map(function (u) { return 'ال' + u; });
+      return 'استكمل مساحة الحيازة الزراعية بال' + parts[0].slice(2) + (parts.length > 1 ? ' و' + parts.slice(1).join(' و') : '') + '.';
     }
     var agriLines = lines.filter(function (l) { return /(زراع|محاصيل|فلاح|حيازه زراعيه|ارض زراعيه)/.test(l.c); });
     if (seasonalLines.length && agriLines.length) {
-      var hasHolding = /(\d[\d,]*\s*(فدان|قيراط|سهم|اسهم))|((فدان|قيراط|سهم)[^\n]{0,20}\d)/.test(all);
-      if (!hasHolding) {
-        add('seasonal-agricultural-holding', 'important', 'business', 'مساحة الحيازة الزراعية غير مذكورة',
-          'اذكر مساحة الحيازة الزراعية بالفدان والقيراط والسهم.', agriLines[0]);
+      // The holding area must state feddans, qirats AND sahms. Each unit is
+      // checked independently in an area context (either order, any digits);
+      // only the missing/unclear units are requested.
+      var unitRe = function (forms, dual) {
+        // Number before/after the unit, or the dual form itself (فدانان = two feddans).
+        return new RegExp('(?:(?:\\d[\\d,.]*|' + NUMWORD + ')\\s*(?:' + forms + '))|(?:(?:' + forms + ')\\s*[:\\/]?\\s*(?:\\d|' + NUMWORD + '))|(?:' + dual + ')');
+      };
+      var unitDefs = [
+        { label: 'فدان', re: unitRe('فدان|فدادين', 'فدانان') },
+        { label: 'قيراط', re: unitRe('قيراط|قيراطا', 'قيراطان') },
+        { label: 'سهم', re: unitRe('سهم|اسهم', 'سهمان') }
+      ];
+      function isHoldingLine(l, idx) {
+        if (!/(فدان|قيراط|سهم|اسهم)/.test(l.c)) return false;
+        if (/(حيازه|مساحه|ارض)/.test(l.c)) return true;
+        if (idx > 0 && /(حيازه|مساحه|ارض)/.test(lines[idx - 1].c)) return true;
+        return unitDefs.filter(function (u) { return u.re.test(l.c); }).length >= 2;
+      }
+      var holdingLines = lines.filter(isHoldingLine);
+      var missingHolding = unitDefs.filter(function (u) {
+        return !holdingLines.some(function (l) { return u.re.test(l.c); });
+      }).map(function (u) { return u.label; });
+      if (missingHolding.length) {
+        var holdingWanted = holdingWantedText(missingHolding);
+        var hf = add('seasonal-agricultural-holding', 'important', 'business',
+          missingHolding.length === 3 ? 'مساحة الحيازة الزراعية غير مذكورة' : 'مساحة الحيازة الزراعية غير مكتملة',
+          holdingWanted, holdingLines[0] || agriLines[0]);
+        if (hf) hf.missingHolding = missingHolding.slice();
       }
     }
 
@@ -990,8 +1044,8 @@
       'parens': 'أكمل الأقواس الناقصة في السطر.', 'long': 'قسم النص الطويل إلى نقاط أو جمل أقصر.',
       'placeholder': 'استكمل الجزء الناقص بدلاً من الرمز المكتوب.',
       'empty-label': 'اكتب قيمة الحقل بدل تركه فارغاً.',
-      'doc-review-large-financing': 'اذكر مراجعة السجل التجاري أو البطاقة الضريبية للنشاط.',
-      'seasonal-livestock-count': 'وضح عدد رؤوس الماشية التي تمت معاينتها.',
+      'doc-review-large-financing': 'راجع توافر السجل التجاري أو البطاقة الضريبية للملف الجديد.',
+      'seasonal-livestock-count': 'اذكر عدد رؤوس الماشية التي تمت معاينتها.',
       'seasonal-agricultural-holding': 'اذكر مساحة الحيازة الزراعية بالفدان والقيراط والسهم.',
       'relationship-format': 'راجع صلة القرابة وأضف الصيغة المقترحة إلى التقرير المعدل إن كانت صحيحة، أو عدّلها أولاً.'
     };
@@ -1010,6 +1064,9 @@
         var head = null;
         for (var hi = 0; hi < lines.length; hi++) { if (lines[hi].heading && lines[hi].section === 'relationship') { head = lines[hi]; break; } }
         if (head) { mode = 'insert-after'; findText = head.raw.trim(); }
+      } else if (f.rule === 'seasonal-agricultural-holding' && f.missingHolding && f.missingHolding.length) {
+        // Only the missing/unclear holding units — a complete area is never flagged.
+        wanted = holdingWantedText(f.missingHolding);
       } else if (f.rule === 'record-fields' && f.missingFields && f.missingFields.length) {
         // Only the fields actually missing in THIS record — never fields already present.
         wanted = 'استكمل ' + f.missingFields.join(' و') + ' للسجل.';
