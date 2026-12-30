@@ -2502,7 +2502,19 @@ tbody tr:last-child td { border-bottom: none; }
      SAVE DEVICES LIST
   ========================================================= */
 
-  function saveDevicesList(newDevices, message) {
+  /*
+     applyChange receives the latest devices read from GitHub and returns
+     the list to save, so registrations made since the dashboard loaded are
+     kept. newMaxDevices is passed only when the limit itself is being saved.
+     If the file changes between the read and the write, GitHub rejects the
+     sha (409) and the change is re-applied to the newer file.
+  */
+
+  var SAVE_ATTEMPTS = 5;
+
+  function saveDevicesList(applyChange, message, newMaxDevices, attempt) {
+
+    attempt = attempt || 1;
 
     var latestUrl =
       api(
@@ -2561,10 +2573,17 @@ tbody tr:last-child td { border-bottom: none; }
 
     .then(function (latest) {
 
+      var newDevices =
+        applyChange(latest.devices);
+
+      var maxDevices =
+        [newMaxDevices, latest.maxDevices, state.maxDevices, 3]
+          .filter(function (n) { return typeof n === "number"; })[0];
+
       var payload = {
 
         maxDevices:
-          typeof state.maxDevices === "number" ? state.maxDevices : 3,
+          maxDevices,
 
         devices:
           newDevices
@@ -2619,6 +2638,27 @@ tbody tr:last-child td { border-bottom: none; }
 
       .then(function (r) {
 
+        if (r.status === 409 && attempt < SAVE_ATTEMPTS) {
+
+          return new Promise(function (resolve) {
+
+            setTimeout(resolve, 300 * attempt);
+
+          })
+          .then(function () {
+
+            return saveDevicesList(
+              applyChange,
+              message,
+              newMaxDevices,
+              attempt + 1
+            );
+
+          });
+
+        }
+
+
         if (!r.ok) {
 
           return r.json()
@@ -2648,6 +2688,15 @@ tbody tr:last-child td { border-bottom: none; }
 
       .then(function (result) {
 
+        /* A retried save has already updated the state. */
+
+        if (Array.isArray(result)) {
+
+          return result;
+
+        }
+
+
         if (
           result &&
           result.content &&
@@ -2662,6 +2711,9 @@ tbody tr:last-child td { border-bottom: none; }
 
         state.devices =
           newDevices;
+
+        state.maxDevices =
+          maxDevices;
 
 
         return state.devices;
@@ -2712,8 +2764,9 @@ tbody tr:last-child td { border-bottom: none; }
 
 
     saveDevicesList(
-      state.devices,
-      "Update maxDevices: " + inputVal
+      function (devices) { return devices; },
+      "Update maxDevices: " + inputVal,
+      inputVal
     )
 
     .then(function () {
@@ -2789,13 +2842,19 @@ tbody tr:last-child td { border-bottom: none; }
         .toLowerCase();
 
 
-    var updated =
-      (state.devices || []).map(function (d) {
+    function applyStatus(devices) {
+
+      var found = false;
+
+      var updated =
+        devices.map(function (d) {
 
         if (
           String(d.deviceId) === String(deviceId) &&
           String(d.username || "").trim().toLowerCase() === targetUser
         ) {
+
+          found = true;
 
           var copy = Object.assign({}, d);
 
@@ -2811,9 +2870,19 @@ tbody tr:last-child td { border-bottom: none; }
 
       });
 
+      if (!found) {
+
+        throw new Error("هذا الجهاز لم يعد موجودًا، يرجى تحديث البيانات.");
+
+      }
+
+      return updated;
+
+    }
+
 
     saveDevicesList(
-      updated,
+      applyStatus,
       (newStatus === "disabled" ? "Disable device: " : "Enable device: ") +
         username + " (" + deviceId + ")"
     )
@@ -2875,8 +2944,9 @@ tbody tr:last-child td { border-bottom: none; }
         .toLowerCase();
 
 
-    var updated =
-      (state.devices || []).filter(function (d) {
+    function applyRemoval(devices) {
+
+      return devices.filter(function (d) {
 
         return !(
           String(d.deviceId) === String(deviceId) &&
@@ -2885,9 +2955,11 @@ tbody tr:last-child td { border-bottom: none; }
 
       });
 
+    }
+
 
     saveDevicesList(
-      updated,
+      applyRemoval,
       "Remove device: " + username + " (" + deviceId + ")"
     )
 
