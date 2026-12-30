@@ -533,6 +533,76 @@
       }
     }
 
+    // ───── Credit-policy completeness checks (quality only — never approval rules) ─────
+    // A. Requested financing above EGP 200,000 up to EGP 292,000 inclusive: the report must
+    // explicitly confirm the commercial register or tax card was reviewed. Merely mentioning
+    // (or requesting) the document does not count as reviewing it.
+    function addFinancingCandidate(v, line) {
+      if (v === null || v === undefined) return;
+      if (!financingCandidates.some(function (c) { return c.value === v && c.line.no === line.no; })) financingCandidates.push({ value: v, line: line });
+    }
+    var financingCandidates = [];
+    lines.forEach(function (l) {
+      var labelled = l.c.match(/(المبلغ المقترح|مبلغ التمويل المقترح|قيمه التمويل المقترح|التمويل المطلوب|المبلغ المطلوب)\s*[:\/]?\s*(.*)$/);
+      if (labelled) addFinancingCandidate(firstNumber(labelled[2]), l);
+      if (l.section === 'final') {
+        var plan = l.c.match(new RegExp('(' + NUM_SRC + ')\\s*(?:جنيه)?\\s*(?:/|\\\\|\\-)\\s*(\\d{1,3})(?![\\d\\/\\-])'));
+        if (plan) addFinancingCandidate(firstNumber(plan[1]), l);
+        var amt = l.c.match(/(المبلغ|مبلغ التمويل|قيمه التمويل|مبلغ القرض)\s*[:\/]?\s*(\d.*)$/);
+        if (amt) addFinancingCandidate(firstNumber(amt[2]), l);
+      }
+    });
+    var docPhrase = '(?:السجل التجاري|سجل تجاري|البطاقه الضريبيه|بطاقه الضريبيه|بطاقه ضريبيه)';
+    var reviewVerb = '(?:مراجع|فحص|اطلاع|اطلع|تحقق|معاين|راجع|شاهد)';
+    var docReviewed = new RegExp(reviewVerb + '[^\\n]{0,80}' + docPhrase).test(all) ||
+      new RegExp(docPhrase + '[^\\n]{0,80}' + reviewVerb).test(all);
+    var largeCandidate = null;
+    for (var ci = 0; ci < financingCandidates.length; ci++) {
+      var cv = financingCandidates[ci].value;
+      if (cv > 200000 && cv <= 292000) { largeCandidate = financingCandidates[ci]; break; }
+    }
+    if (largeCandidate && !docReviewed) {
+      add('doc-review-large-financing', 'important', 'docs', 'مراجعة السجل التجاري أو البطاقة الضريبية غير مذكورة لتمويل ' + fmt(largeCandidate.value),
+        'الموجود: مبلغ التمويل ' + fmt(largeCandidate.value) + ' جنيه ولا توجد إفادة صريحة بمراجعة السجل التجاري أو البطاقة الضريبية.\n' +
+        'المطلوب: إفادة صريحة بمراجعة السجل التجاري أو البطاقة الضريبية للنشاط.\n' +
+        'التعديل المقترح: تمت مراجعة [السجل التجاري / البطاقة الضريبية] للنشاط.', largeCandidate.line);
+    }
+
+    // B. Seasonal financing (all amounts). Only loans the report itself identifies as seasonal
+    // (or livestock financing) are checked; ordinary loans are never treated as seasonal.
+    function isSeasonalText(c) {
+      return /(تمويل|قرض)[^\n]{0,40}موسم/.test(c) || /موسم[^\n]{0,40}(تمويل|قرض|زراع|حصاد|تربيه|مواشي)/.test(c) ||
+        /نشاط موسمي|دوره موسميه|موسم زراعي/.test(c);
+    }
+    var seasonalLines = lines.filter(function (l) { return isSeasonalText(l.c); });
+    var livestockLines = lines.filter(function (l) { return /(مواشي|ماشيه|رؤوس|رءوس|روس|ثروه حيوانيه|ابقار|جاموس|اغنام|ماعز)/.test(l.c); });
+    var livestockFinancing = /(تمويل|قرض)[^\n]{0,30}(مواشي|ماشيه|ثروه حيوانيه)/.test(all) || /(مواشي|ماشيه)[^\n]{0,30}(تمويل|قرض)/.test(all);
+    if ((seasonalLines.length || livestockFinancing) && livestockLines.length) {
+      var hasHeadCount = /(\d[\d,]*\s*(رأس|راس|رؤوس|رءوس|روس))|((عدد الرؤوس|عدد الروس|رؤوس الماشيه|رءوس الماشيه)[^\n]{0,30}\d)/.test(all);
+      if (!hasHeadCount) {
+        // Prefer the inspection sentence (e.g. "تم فحص نشاط المواشي") as the anchor to replace.
+        var stockLine = null;
+        for (var si = 0; si < livestockLines.length; si++) {
+          if (/(فحص|معاينه|زيار|اطلع)/.test(livestockLines[si].c)) { stockLine = livestockLines[si]; break; }
+        }
+        if (!stockLine) stockLine = livestockLines[0];
+        add('seasonal-livestock-count', 'important', 'business', 'عدد رؤوس الماشية المعاينة غير مذكور',
+          'الموجود: ' + stockLine.raw.trim().slice(0, 80) + '\n' +
+          'المطلوب: ذكر عدد الرؤوس التي تمت معاينتها.\n' +
+          'التعديل المقترح: تم معاينة عدد [عدد الرؤوس] رأس ماشية بالنشاط.', stockLine);
+      }
+    }
+    var agriLines = lines.filter(function (l) { return /(زراع|محاصيل|فلاح|حيازه زراعيه|ارض زراعيه)/.test(l.c); });
+    if (seasonalLines.length && agriLines.length) {
+      var hasHolding = /(\d[\d,]*\s*(فدان|قيراط|سهم|اسهم))|((فدان|قيراط|سهم)[^\n]{0,20}\d)/.test(all);
+      if (!hasHolding) {
+        add('seasonal-agricultural-holding', 'important', 'business', 'مساحة الحيازة الزراعية غير مذكورة',
+          'الموجود: ' + agriLines[0].raw.trim().slice(0, 80) + '\n' +
+          'المطلوب: ذكر مساحة الحيازة بالفدان والقيراط والسهم.\n' +
+          'التعديل المقترح: مساحة الحيازة الزراعية: [ ] فدان و[ ] قيراط و[ ] سهم.', agriLines[0]);
+      }
+    }
+
     // ───── Business inspection ─────
     function need(rule, severity, area, re, title, why, section) {
       if (!has(re)) add(rule, severity, area, title, why, null, section);
@@ -544,7 +614,7 @@
     need('tenure', 'important', 'business', /(منذ|خبره|سنوات|سنه|سنين|عام(ا)? )/, 'عمر النشاط أو الخبرة غير مذكور', 'اذكر منذ متى يعمل العميل في النشاط.', 'visit');
     need('premises', 'important', 'business', /(ملك|مملوك|ايجار|مستاجر|تمليك|حيازه)/, 'حيازة مقر النشاط غير مذكورة', 'اذكر إن كان المقر ملكاً أم إيجاراً ولمن.', 'visit');
     need('stock', 'important', 'business', /(مخزون|بضاعه|بضائع|خامات|معدات|ماكينات|رءوس|روس (مواشي|ماشيه)|مواشي|اصول)/, 'المخزون أو الأصول غير موصوفة', 'صف المخزون أو المعدات وقيمتها التقريبية.', 'visit');
-    need('traffic', 'optional', 'business', /(حركه|زبائن|عملاء|اقبال|رواج)/, 'حركة البيع أثناء الزيارة غير موصوفة', 'وصف الحركة يساعد قارئ التقرير على تقييم النشاط.', 'visit');
+    need('traffic', 'optional', 'business', /(حركه|زبائن|عملاء|اقبال|رواج)/, 'حركة البيع أثناء الزيارة غير موصوفة', 'وصف الحركة يساعد المدير المباشر على تقييم النشاط.', 'visit');
     if (activity && activity.value) {
       var mainAct = field(/(النشاط الرئيسي)/), basicAct = field(/(النشاط الاساسي)/);
       if (mainAct && basicAct && mainAct.value && basicAct.value && mainAct.line !== basicAct.line) {
@@ -725,6 +795,101 @@
     });
 
     checkLanguage(lines, add);
+
+    // Concise actionable view of every finding: الموجود / المطلوب / التعديل المقترح, plus the
+    // exact text (or anchor) an explicit apply action may replace/insert after. Suggestions
+    // containing [brackets] are templates the employee completes before applying.
+    var SUGGESTIONS = {
+      'client-name': 'اسم العميل: [الاسم الكامل]', 'visit-date': 'تاريخ الزيارة: [اليوم/الشهر/السنة]',
+      'branch': 'الفرع: [الفرع]', 'officer': 'القائم بالزيارة: [الاسم]', 'activity': 'النشاط: [وصف النشاط]',
+      'client-status': 'الحالة: [عميل جديد / تجديد]', 'renewal-history': 'بيانات التعامل السابق: قيمة التجديد [ ] — تقييم العمليات وسلوك السداد [ ].',
+      'no-guarantor': 'الضمان: [اسم الضامن وصلته بالعميل / بدون ضامن]', 'guarantor-relation': 'صلة الضامن بالعميل: [الصلة]',
+      'guarantor-credit': 'السجل الائتماني للضامن: [ذكر السجل أو: لا يوجد سجل ائتماني]',
+      'no-credit-history': 'السجل الائتماني للعميل: [ذكر السجلات أو: لا يوجد سجل ائتماني]',
+      'no-obligations': 'الالتزامات الشهرية للعميل: [القيمة أو: لا يوجد]', 'obligation-empty': 'العميل: [القيمة أو: لا يوجد]',
+      'no-income': 'اجمالي الدخل الشهري: [القيمة]', 'no-expenses': 'اجمالي المصروفات الشهرية: [القيمة]',
+      'no-net': 'صافي الدخل الشهري: [القيمة]', 'no-final': 'التقييم النهائي: [التقييم والتوصية]',
+      'address': 'عنوان النشاط: [العنوان التفصيلي للنشاط]',
+      'inspection': 'تمت زيارة النشاط ومعاينته، ووصف ما تم مشاهدته: [الوصف]',
+      'tenure': 'يعمل في النشاط منذ [المدة/السنة].', 'premises': 'حيازة مقر النشاط: [ملك / إيجار] باسم [الاسم].',
+      'stock': 'المخزون/الأصول: [الوصف والقيمة التقريبية].', 'traffic': 'حركة البيع أثناء الزيارة: [الوصف].',
+      'documents': 'المستندات المقدمة والمطلوبة: [بيان المستندات].',
+      'relationship': 'نتيجة فحص صلة القرابة: [النتيجة].', 'relationship-empty': 'نتيجة فحص صلة القرابة: [النتيجة].',
+      'field-inquiry': 'تم الاستعلام الميداني بالسؤال من [الجيران / الموردين]: [النتيجة].',
+      'delay': '[سبب التأخير وموقف السداد الحالي].',
+      'record-fields': '[استكمال البيان الناقص في هذا السجل].',
+      'doc-review-large-financing': 'تمت مراجعة [السجل التجاري / البطاقة الضريبية] للنشاط.',
+      'seasonal-livestock-count': 'تم معاينة عدد [عدد الرؤوس] رأس ماشية بالنشاط.',
+      'seasonal-agricultural-holding': 'مساحة الحيازة الزراعية: [ ] فدان و[ ] قيراط و[ ] سهم.'
+    };
+    var WANTED = {
+      'doc-review-large-financing': 'إفادة صريحة بمراجعة السجل التجاري أو البطاقة الضريبية للنشاط.',
+      'seasonal-livestock-count': 'ذكر عدد الرؤوس التي تمت معاينتها.',
+      'seasonal-agricultural-holding': 'ذكر مساحة الحيازة بالفدان والقيراط والسهم.',
+      'duplicate-record': 'التأكد من التكرار وحذف النسخة المكررة يدوياً إن ثبت أنه سجل واحد كُتب مرتين.',
+      'duplicate-entry': 'التأكد من التكرار وحذف النسخة المكررة يدوياً إن ثبت أنه بند واحد كُتب مرتين.',
+      'guarantor-duplicate': 'التأكد من التكرار وحذف سجل الضامن المكرر يدوياً إن ثبت أنه الشخص نفسه.',
+      'relationship-format': 'لا تعديل مطلوب؛ الصيغة الموحدة للمراجعة فقط.',
+      'empty-label': 'كتابة قيمة الحقل بدل تركه فارغاً.'
+    };
+    var INSERT_AFTER = { 'doc-review-large-financing': 1, 'seasonal-agricultural-holding': 1, 'delay': 1, 'renewal-history': 1 };
+    function enrichFinding(f) {
+      var lineObj = f.line ? lines[f.line - 1] : null;
+      var rawLine = lineObj ? lineObj.raw.trim() : '';
+      var found = f.excerpt || (f.section ? 'غير مذكور في قسم «' + f.section + '»' : 'غير مذكور في التقرير');
+      var wanted = WANTED[f.rule] || '';
+      var suggestion = SUGGESTIONS[f.rule] || '';
+      if (/^credit-empty-/.test(f.rule)) suggestion = 'السجل الائتماني: [ذكر السجلات أو: لا يوجد سجل ائتماني]';
+      var mode = 'none', findText = rawLine;
+      if (f.rule === 'duplicate-record' || f.rule === 'duplicate-entry' || f.rule === 'guarantor-duplicate') {
+        found = f.explanation; mode = 'none';
+      } else if (f.rule === 'relationship-format') {
+        mode = 'none';
+      } else if (f.rule === 'typo') {
+        var bad = f.title.replace('خطأ إملائي: ', ''), fixM = f.explanation.match(/المقترح: (.+)\.$/);
+        var fix = fixM ? fixM[1] : '';
+        wanted = 'تصحيح «' + bad + '» إلى «' + fix + '».';
+        suggestion = fix && rawLine ? rawLine.split(bad).join(fix) : '';
+        mode = rawLine ? 'replace' : 'none';
+      } else if (f.rule === 'dup-word') {
+        var word = f.title.replace('كلمة مكررة: ', '');
+        wanted = 'حذف تكرار الكلمة «' + word + '».';
+        if (word && rawLine) {
+          var esc = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          suggestion = rawLine.replace(new RegExp('(' + esc + ')\\s+\\1', 'g'), '$1');
+        }
+        mode = rawLine ? 'replace' : 'none';
+      } else if (f.rule === 'empty-label') {
+        suggestion = rawLine && /:$/.test(rawLine) ? rawLine + ' [القيمة]' : rawLine;
+        mode = rawLine ? 'replace' : 'none';
+      } else if (f.rule === 'seasonal-livestock-count') {
+        mode = rawLine && /(معاين|فحص|زيار|مواشي|ماشيه)/.test(lineObj.c) ? 'replace' : (rawLine ? 'insert-after' : 'none');
+      } else if (INSERT_AFTER[f.rule]) {
+        mode = rawLine ? 'insert-after' : 'none';
+      } else if (rawLine) {
+        mode = 'replace';
+      }
+      if (mode === 'none' && !findText && f.rule !== 'relationship-format') {
+        var secKey = null;
+        Object.keys(SECTIONS).forEach(function (k) { if (SECTIONS[k] === f.section) secKey = k; });
+        var anchor = null;
+        if (secKey) {
+          for (var ai = 0; ai < lines.length; ai++) { if (lines[ai].heading && lines[ai].section === secKey) { anchor = lines[ai]; break; } }
+          if (!anchor) for (var aj = 0; aj < lines.length; aj++) { if (lines[aj].section === secKey) { anchor = lines[aj]; break; } }
+        }
+        if (anchor) { mode = 'insert-after'; findText = anchor.raw.trim(); }
+      }
+      if (!wanted) {
+        wanted = (f.explanation && f.explanation.length <= 140 && f.explanation.indexOf('\n') === -1)
+          ? f.explanation : 'استكمال أو تصحيح البيان الموضح في الملاحظة.';
+      }
+      f.found = found;
+      f.wanted = wanted;
+      f.suggestion = suggestion;
+      f.findText = findText;
+      f.applyMode = mode;
+    }
+    findings.forEach(enrichFinding);
 
     var order = { critical: 0, important: 1, optional: 2 };
     findings.sort(function (a, b) { return order[a.severity] - order[b.severity] || (a.line || 1e9) - (b.line || 1e9); });

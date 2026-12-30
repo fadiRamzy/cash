@@ -3,7 +3,7 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var original = $('original'), edited = $('edited');
-  var dismissed = {}, findings = [], checkedOriginal = null, timer = null, toastTimer = null;
+  var dismissed = {}, selected = {}, findings = [], checkedOriginal = null, timer = null, toastTimer = null;
   var GROUPS = [['critical', 'معلومات حرجة ناقصة'], ['important', 'ملاحظات مهمة'], ['optional', 'تحسينات اختيارية']];
 
   function toast(msg) {
@@ -28,21 +28,85 @@
     return b;
   }
 
-  function goToLine(no) {
+  function lineStart(no) {
     var parts = edited.value.split('\n');
-    var start = parts.slice(0, no - 1).join('\n').length + (no > 1 ? 1 : 0);
+    return parts.slice(0, no - 1).join('\n').length + (no > 1 ? 1 : 0);
+  }
+
+  function selectInEdited(start, end) {
     edited.focus();
-    edited.setSelectionRange(start, start + (parts[no - 1] || '').length);
+    edited.setSelectionRange(start, end);
     var style = getComputedStyle(edited);
-    // Measure the text above the line so wrapped lines are counted.
+    // Measure the text above the selection so wrapped lines are counted.
     var probe = edited.cloneNode();
     probe.removeAttribute('id');
     probe.style.cssText = 'position:absolute;visibility:hidden;height:0;min-height:0;width:' + edited.offsetWidth + 'px';
-    probe.value = parts.slice(0, no - 1).join('\n');
+    probe.value = edited.value.slice(0, start);
     document.body.appendChild(probe);
-    edited.scrollTop = no > 1 ? Math.max(0, probe.scrollHeight - parseFloat(style.lineHeight) * 3) : 0;
+    edited.scrollTop = Math.max(0, probe.scrollHeight - parseFloat(style.lineHeight) * 3);
     probe.remove();
     edited.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  function goToLine(no) {
+    var parts = edited.value.split('\n');
+    var start = lineStart(no);
+    selectInEdited(start, start + (parts[no - 1] || '').length);
+  }
+
+  function locate(f) {
+    var needle = f.findText || f.excerpt || '';
+    if (!needle) return -1;
+    var idx = edited.value.indexOf(needle, f.line ? lineStart(f.line) : 0);
+    return idx < 0 ? edited.value.indexOf(needle) : idx;
+  }
+
+  function goToFinding(f) {
+    var idx = locate(f);
+    if (idx < 0) {
+      if (f.line) goToLine(f.line); else toast('تعذر العثور على موضع الملاحظة في التقرير المعدل');
+      return;
+    }
+    selectInEdited(idx, idx + (f.findText || f.excerpt).length);
+  }
+
+  // Applies one explicitly confirmed correction to the edited copy only; the original never changes.
+  function applyFinding(f, replacement, skipInspect) {
+    replacement = String(replacement || '').trim();
+    if (!replacement) { toast('اكتب التعديل المقترح أولاً'); return false; }
+    if (f.applyMode !== 'replace' && f.applyMode !== 'insert-after') {
+      toast('لا يوجد نص بديل جاهز لهذه الملاحظة؛ انتقل إلى موضعها وعدّل التقرير المعدل يدوياً');
+      return false;
+    }
+    var idx = locate(f);
+    if (idx < 0) { toast('تعذر العثور على موضع الملاحظة في التقرير المعدل'); return false; }
+    var text = edited.value;
+    if (f.applyMode === 'insert-after') {
+      var nl = text.indexOf('\n', idx);
+      edited.value = nl === -1 ? text + '\n' + replacement : text.slice(0, nl) + '\n' + replacement + text.slice(nl);
+    } else {
+      var needle = f.findText || f.excerpt;
+      edited.value = text.slice(0, idx) + replacement + text.slice(idx + needle.length);
+    }
+    delete selected[f.id];
+    if (!skipInspect) inspect();
+    if (!skipInspect) toast('تم تطبيق التعديل ✓');
+    return true;
+  }
+
+  function applySelected() {
+    var edits = {};
+    document.querySelectorAll('textarea.suggestion-input').forEach(function (ta) {
+      edits[ta.getAttribute('data-finding-id')] = ta.value;
+    });
+    var list = findings.filter(function (f) { return selected[f.id] && !dismissed[f.id]; });
+    if (!list.length) { toast('حدد ملاحظة واحدة على الأقل أولاً'); return; }
+    // Apply from the bottom up so earlier line offsets stay valid.
+    list.sort(function (a, b) { return (b.line || 0) - (a.line || 0); });
+    var applied = 0;
+    list.forEach(function (f) { if (applyFinding(f, edits[f.id], true)) applied++; });
+    inspect();
+    toast(applied ? 'تم تطبيق ' + applied + ' تعديل ✓' : 'تعذر تطبيق التعديلات المحددة');
   }
 
   function card(f, isDismissed) {
@@ -50,18 +114,56 @@
     box.appendChild(el('h4', '', f.title));
     box.appendChild(el('div', 'meta', 'القسم: ' + f.section + (f.line ? ' — سطر ' + f.line : '') + ' • ' + ReportChecker.AREAS[f.area]));
     box.appendChild(el('p', '', f.explanation));
-    if (f.excerpt) box.appendChild(el('div', 'excerpt', f.excerpt));
+    var suggestionTa = null;
+    if (!isDismissed) {
+      var structured = el('div', 'structured');
+      structured.appendChild(el('p', '', 'الموجود: ' + (f.found || f.excerpt || '—')));
+      structured.appendChild(el('p', '', 'المطلوب: ' + (f.wanted || '—')));
+      box.appendChild(structured);
+
+      var selLabel = el('label', 'finding-select');
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.className = 'finding-select-input';
+      cb.checked = !!selected[f.id];
+      cb.addEventListener('change', function () {
+        if (cb.checked) selected[f.id] = true; else delete selected[f.id];
+      });
+      selLabel.appendChild(cb);
+      selLabel.appendChild(document.createTextNode(' تحديد هذه الملاحظة'));
+      box.appendChild(selLabel);
+
+      box.appendChild(el('div', 'suggestion-label', 'التعديل المقترح:'));
+      suggestionTa = el('textarea', 'suggestion-input');
+      suggestionTa.rows = 2;
+      suggestionTa.value = f.suggestion || '';
+      suggestionTa.placeholder = 'اكتب النص البديل هنا ثم اختر «تطبيق التعديل»';
+      suggestionTa.setAttribute('aria-label', 'التعديل المقترح');
+      suggestionTa.setAttribute('data-finding-id', f.id);
+      box.appendChild(suggestionTa);
+    } else if (f.excerpt) {
+      box.appendChild(el('div', 'excerpt', f.excerpt));
+    }
     var actions = el('div', 'actions');
-    if (f.line) actions.appendChild(button('الذهاب للسطر', function () { goToLine(f.line); }));
+    if (f.line || f.findText) actions.appendChild(button('الانتقال إلى موضع الملاحظة', function () { goToFinding(f); }));
+    if (!isDismissed) {
+      actions.appendChild(button('تطبيق التعديل', function () { applyFinding(f, suggestionTa.value); }));
+    }
     actions.appendChild(button(isDismissed ? 'استرجاع' : 'تجاهل', function () {
       if (isDismissed) delete dismissed[f.id]; else dismissed[f.id] = true;
+      delete selected[f.id];
       render();
     }));
     box.appendChild(actions);
     return box;
   }
 
+  $('applySelected').addEventListener('click', applySelected);
+
   function render() {
+    Object.keys(selected).forEach(function (id) {
+      if (!findings.some(function (f) { return f.id === id; })) delete selected[id];
+    });
     var active = findings.filter(function (f) { return !dismissed[f.id]; });
     var gone = findings.filter(function (f) { return dismissed[f.id]; });
     var count = { critical: 0, important: 0, optional: 0 };
@@ -121,6 +223,7 @@
       checkedOriginal = original.value;
       edited.value = original.value;
       dismissed = {};
+      selected = {};
     }
     $('results').classList.remove('hidden');
     inspect();
@@ -159,6 +262,7 @@
     original.value = edited.value = '';
     checkedOriginal = null;
     dismissed = {};
+    selected = {};
     findings = [];
     $('results').classList.add('hidden');
   });

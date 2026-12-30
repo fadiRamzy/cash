@@ -165,9 +165,76 @@ test('feature is renamed and the report page check button sits beside the copy b
   const editAt = main.indexOf('تعديل البيانات');
   assert.ok(copyAt > -1 && checkAt > copyAt && editAt > checkAt, 'check button must follow the copy button');
   assert.ok(main.includes('id="reportQualityResults"'));
-  const fn = main.slice(main.indexOf('function checkReport'), main.indexOf('function copyReport'));
+  const fn = main.slice(main.indexOf('// فحص جودة التقرير الحالي'), main.indexOf('function copyReport'));
   assert.ok(fn.includes('buildPlainText()') && fn.includes('ReportChecker.analyze'));
   assert.ok(!fn.includes('copyReport(') && !fn.includes('resetFormData'), 'checking must not copy or reset the report');
+});
+
+test('credit-policy checks: document review for large financing and seasonal details', () => {
+  const fin = (amt, extra) => ['التقييم النهائي :', 'تقييم العميل : ' + amt + ' / 24 شهر قسط شهري 6,000', extra || ''].filter(Boolean).join('\n');
+  hasNot(fin('200,000'), 'doc-review-large-financing');
+  has(fin('200,001'), 'doc-review-large-financing');
+  has(fin('292,000'), 'doc-review-large-financing');
+  hasNot(fin('292,001'), 'doc-review-large-financing');
+  hasNot(fin('250,000', 'تمت مراجعة السجل التجاري للنشاط.'), 'doc-review-large-financing');
+  hasNot(fin('250,000', 'السجل التجاري والبطاقة الضريبية تم فحصهما'), 'doc-review-large-financing');
+  has(fin('250,000', 'المطلوب : سجل تجاري وبطاقة ضريبية'), 'doc-review-large-financing');
+  has(fin('250,000', 'تم تقديم سجل تجاري'), 'doc-review-large-financing');
+  const big = run(fin('250,000')).find((f) => f.rule === 'doc-review-large-financing');
+  assert.ok(big.explanation.includes('الموجود:') && big.explanation.includes('المطلوب:') && big.explanation.includes('التعديل المقترح:'));
+  assert.strictEqual(big.applyMode, 'insert-after');
+  assert.ok(big.suggestion.includes('مراجعة'));
+
+  has('تمويل موسمي لتربية المواشي\nتم فحص نشاط المواشي.', 'seasonal-livestock-count');
+  hasNot('تمويل موسمي لتربية المواشي\nتم معاينة 150 رأس ماشية بالنشاط.', 'seasonal-livestock-count');
+  hasNot('تمويل نشاط تجاري\nتم فحص النشاط.', 'seasonal-livestock-count');
+  const stock = run('تمويل موسمي لتربية المواشي\nتم فحص نشاط المواشي.').find((f) => f.rule === 'seasonal-livestock-count');
+  assert.ok(stock.suggestion.includes('[عدد الرؤوس]'));
+  assert.strictEqual(stock.wanted, 'ذكر عدد الرؤوس التي تمت معاينتها.');
+
+  has('قرض موسمي للمحاصيل الزراعية\nتم فحص الأرض الزراعية.', 'seasonal-agricultural-holding');
+  hasNot('قرض موسمي للمحاصيل الزراعية\nمساحة الحيازة 5 فدان و12 قيراط و3 سهم.', 'seasonal-agricultural-holding');
+  hasNot('تمويل نشاط زراعي\nتم فحص الأرض.', 'seasonal-agricultural-holding');
+  // A complete ordinary report gains none of the new policy findings.
+  hasNot(GOOD, 'doc-review-large-financing');
+  hasNot(GOOD, 'seasonal-livestock-count');
+  hasNot(GOOD, 'seasonal-agricultural-holding');
+});
+
+test('every finding carries concise actionable fields and the direct-manager label', () => {
+  for (const f of run('تم زيارة العميل.')) {
+    assert.strictEqual(typeof f.found, 'string', f.rule);
+    assert.strictEqual(typeof f.wanted, 'string', f.rule);
+    assert.strictEqual(typeof f.suggestion, 'string', f.rule);
+    assert.ok(['replace', 'insert-after', 'none'].includes(f.applyMode), f.rule);
+  }
+  const dup = run('المحل في في السوق').find((f) => f.rule === 'dup-word');
+  assert.strictEqual(dup.suggestion, 'المحل في السوق');
+  assert.strictEqual(dup.applyMode, 'replace');
+  assert.strictEqual(dup.findText, 'المحل في في السوق');
+  const traffic = run('تمت زيارة المحل.').find((f) => f.rule === 'traffic');
+  assert.ok(traffic.explanation.includes('المدير المباشر'));
+  assert.ok(!run('تمت زيارة المحل.').some((f) => f.explanation.includes('قارئ')));
+});
+
+test('both interfaces expose selectable, editable, applyable findings without auto-applying', () => {
+  const main = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '../../quality/app.js'), 'utf8');
+  const page = fs.readFileSync(path.join(__dirname, '../../quality/index.html'), 'utf8');
+  for (const src of [main, app]) {
+    assert.ok(src.includes("type = 'checkbox'") || src.includes('cb.type'), 'finding checkboxes');
+    assert.ok(src.includes('الانتقال إلى موضع الملاحظة'), 'goto action');
+    assert.ok(src.includes('تطبيق التعديل'), 'apply action');
+    assert.ok(src.includes('التعديل المقترح'), 'editable suggestion');
+    assert.ok(src.includes('الموجود:') && src.includes('المطلوب:'), 'concise structure');
+  }
+  assert.ok(main.includes('نسخ التقرير المعدل') && main.includes('id="reportQualityModified"'));
+  assert.ok(main.includes('function copyModifiedReport()'));
+  assert.ok(app.includes('function applyFinding') && app.includes('function applySelected'));
+  assert.ok(page.includes('id="applySelected"'));
+  // Applying is only wired to explicit button handlers, never to the initial check render.
+  assert.ok(/addEventListener\('click'/.test(app));
+  assert.ok(main.includes("applyBtn.addEventListener('click'"));
 });
 
 test('hostile and large input finishes quickly; no network or storage in the feature', () => {

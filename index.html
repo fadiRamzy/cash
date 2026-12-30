@@ -219,6 +219,20 @@ input::placeholder,textarea::placeholder{color:var(--c-text-hint);font-size:13px
 .quality-meta{font-size:11.5px;color:#67728A;margin:3px 0}
 .quality-excerpt{font-size:12.5px;background:#F7F8FA;border-radius:6px;padding:4px 8px;margin-top:5px;overflow-wrap:anywhere}
 .quality-note{font-size:12.5px;color:#67728A;border-top:1px solid rgba(28,42,58,.09);margin-top:14px;padding-top:10px}
+.quality-hint{font-size:12.5px;color:#67728A;margin-bottom:10px}
+.quality-actions{display:flex;gap:9px;flex-wrap:wrap;margin:10px 0}
+.quality-btn{background:#fff;color:var(--c-text-muted);border:1.5px solid var(--c-border-strong);border-radius:9px;padding:8px 14px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:var(--font-ar);display:inline-flex;align-items:center;justify-content:center;transition:all .2s var(--ease)}
+.quality-btn:hover{background:var(--c-bg);border-color:var(--c-primary-mid);color:var(--c-primary)}
+.quality-btn.apply{background:var(--c-primary-light);color:var(--c-primary);border-color:var(--c-border)}
+.finding-select{display:flex;align-items:center;gap:6px;font-size:13px;margin:8px 0 4px;cursor:pointer}
+.finding-select input{width:auto;margin:0}
+.quality-structured p{font-size:13px}
+.quality-suggestion-label{font-size:12.5px;font-weight:700;margin-top:8px}
+textarea.quality-suggestion{min-height:56px;padding:8px 10px;font-size:13px;line-height:1.8}
+#reportQualityModifiedWrap{margin-top:16px;border-top:1px solid rgba(28,42,58,.09);padding-top:14px}
+#reportQualityModifiedWrap h4{font-size:14px;margin-bottom:10px}
+#reportQualityModified{width:100%;min-height:280px}
+.quality-copy-btn{flex:0 1 auto}
 @media(max-width:640px){.quality-results{margin:16px 18px 0}}
 
 /* ─── TOAST ─── */
@@ -513,8 +527,18 @@ input::placeholder,textarea::placeholder{color:var(--c-text-hint);font-size:13px
       </div>
       <div id="reportQualityResults" class="quality-results hidden" aria-live="polite">
         <h3>فحص جودة التقرير</h3>
+        <p class="quality-hint">حدد الملاحظات المطلوب تصحيحها وعدّل «التعديل المقترح» إن لزم ثم اختر «تطبيق التعديل» لكل ملاحظة أو «تطبيق الملاحظات المحددة» للكل. «تجاهل» يخفي الملاحظة فقط دون تغيير أي نص. الأصلي لا يتغيّر أبداً، ونسخه يبقى بزر «نسخ التقرير كاملاً» أعلاه.</p>
+        <div class="quality-actions"><button type="button" class="quality-btn" onclick="applySelectedQualityFindings()">تطبيق الملاحظات المحددة</button></div>
         <div id="reportQualityVerdict" class="quality-verdict"></div>
         <div id="reportQualityFindings"></div>
+        <div id="reportQualityModifiedWrap" class="hidden">
+          <h4>التقرير المعدل</h4>
+          <textarea id="reportQualityModified" rows="14" aria-label="التقرير المعدل" oninput="qualityModifiedInput()"></textarea>
+          <div class="quality-actions">
+            <button type="button" class="btn-copy quality-copy-btn" onclick="copyModifiedReport()">نسخ التقرير المعدل</button>
+          </div>
+          <p class="quality-note">راجع التقرير المعدل كاملاً هنا أو عدّله يدوياً قبل النسخ. التعديلات هنا لا تغيّر التقرير الأصلي المستمد من نموذج البيانات.</p>
+        </div>
         <p class="quality-note">الفحص آلي بقواعد محلية على جهازك فقط، ولا يُغيّر التقرير تلقائياً. هو يقيّم اكتمال التقرير ووضوحه فقط، ولا يقيّم العميل. التقييم الائتماني والتوصية مسئولية الموظف دائماً.</p>
       </div>
     </div>
@@ -1725,13 +1749,43 @@ function buildPlainText() {
   return o;
 }
 
-// فحص جودة التقرير الحالي (نفس نص "نسخ التقرير كاملاً") دون تغيير التقرير أو البيانات.
-function checkReport() {
-  const panel = document.getElementById('reportQualityResults');
+// فحص جودة التقرير الحالي (نفس نص "نسخ التقرير كاملاً") دون تغيير التقرير الأصلي أو البيانات.
+// التعديلات تُطبق فقط على نسخة معدلة منفصلة (qualityModifiedText) وبإجراء صريح من الموظف.
+let qualityOriginalText = null, qualityModifiedText = null, qualityDismissed = {}, qualitySelected = {}, qualityTimer = null, lastQualityFindings = [];
+
+function qualityModifiedInput() {
+  const ta = document.getElementById('reportQualityModified');
+  if (ta) qualityModifiedText = ta.value;
+  clearTimeout(qualityTimer);
+  qualityTimer = setTimeout(renderQualityFindings, 700);
+}
+function qualityLineStart(text, no) {
+  if (!no || no < 1) return 0;
+  const parts = text.split('\n');
+  return parts.slice(0, no - 1).join('\n').length + (no > 1 ? 1 : 0);
+}
+function qualityLocate(f, text) {
+  const needle = f.findText || f.excerpt || '';
+  if (!needle) return -1;
+  const idx = text.indexOf(needle, qualityLineStart(text, f.line));
+  return idx < 0 ? text.indexOf(needle) : idx;
+}
+function qualitySyncModified() {
+  const ta = document.getElementById('reportQualityModified');
+  if (ta && document.activeElement !== ta) ta.value = qualityModifiedText || '';
+  return ta;
+}
+function renderQualityFindings() {
   const verdictEl = document.getElementById('reportQualityVerdict');
   const listEl = document.getElementById('reportQualityFindings');
-  if (!panel || !window.ReportChecker) { showToast('تعذر تحميل أداة فحص جودة التقرير'); return; }
-  const findings = window.ReportChecker.analyze(buildPlainText()).findings || [];
+  if (!verdictEl || !listEl || !window.ReportChecker) return;
+  qualitySyncModified();
+  const all = window.ReportChecker.analyze(qualityModifiedText || '').findings || [];
+  Object.keys(qualitySelected).forEach(id => {
+    if (!all.some(f => f.id === id)) delete qualitySelected[id];
+  });
+  const findings = all.filter(f => !qualityDismissed[f.id]);
+  lastQualityFindings = findings;
   const counts = { critical: 0, important: 0, optional: 0 };
   findings.forEach(f => { if (Object.prototype.hasOwnProperty.call(counts, f.severity)) counts[f.severity]++; });
   verdictEl.textContent = (counts.critical ? 'التقرير يحتاج استكمال قبل النسخ' :
@@ -1757,15 +1811,166 @@ function checkReport() {
     const p = document.createElement('p');
     p.textContent = f.explanation || '';
     box.appendChild(p);
-    if (f.excerpt) {
-      const ex = document.createElement('div');
-      ex.className = 'quality-excerpt';
-      ex.textContent = f.excerpt;
-      box.appendChild(ex);
-    }
+    const structured = document.createElement('div');
+    structured.className = 'quality-structured';
+    const pFound = document.createElement('p');
+    pFound.textContent = 'الموجود: ' + (f.found || f.excerpt || '—');
+    structured.appendChild(pFound);
+    const pWant = document.createElement('p');
+    pWant.textContent = 'المطلوب: ' + (f.wanted || '—');
+    structured.appendChild(pWant);
+    box.appendChild(structured);
+
+    const selLabel = document.createElement('label');
+    selLabel.className = 'finding-select';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = !!qualitySelected[f.id];
+    cb.addEventListener('change', () => {
+      if (cb.checked) qualitySelected[f.id] = true; else delete qualitySelected[f.id];
+    });
+    selLabel.appendChild(cb);
+    selLabel.appendChild(document.createTextNode(' تحديد هذه الملاحظة'));
+    box.appendChild(selLabel);
+
+    const taLabel = document.createElement('div');
+    taLabel.className = 'quality-suggestion-label';
+    taLabel.textContent = 'التعديل المقترح:';
+    box.appendChild(taLabel);
+    const ta = document.createElement('textarea');
+    ta.className = 'quality-suggestion';
+    ta.rows = 2;
+    ta.value = f.suggestion || '';
+    ta.placeholder = 'اكتب النص البديل هنا ثم اختر «تطبيق التعديل»';
+    ta.setAttribute('aria-label', 'التعديل المقترح');
+    ta.setAttribute('data-finding-id', f.id);
+    box.appendChild(ta);
+
+    const actions = document.createElement('div');
+    actions.className = 'quality-actions';
+    const gotoBtn = document.createElement('button');
+    gotoBtn.type = 'button';
+    gotoBtn.className = 'quality-btn';
+    gotoBtn.textContent = 'الانتقال إلى موضع الملاحظة';
+    gotoBtn.addEventListener('click', () => goToQualityFinding(f));
+    actions.appendChild(gotoBtn);
+    const applyBtn = document.createElement('button');
+    applyBtn.type = 'button';
+    applyBtn.className = 'quality-btn apply';
+    applyBtn.textContent = 'تطبيق التعديل';
+    applyBtn.addEventListener('click', () => applyQualityFinding(f, ta.value));
+    actions.appendChild(applyBtn);
+    const dismissBtn = document.createElement('button');
+    dismissBtn.type = 'button';
+    dismissBtn.className = 'quality-btn';
+    dismissBtn.textContent = 'تجاهل';
+    dismissBtn.addEventListener('click', () => {
+      qualityDismissed[f.id] = true;
+      delete qualitySelected[f.id];
+      renderQualityFindings();
+    });
+    actions.appendChild(dismissBtn);
+    box.appendChild(actions);
     listEl.appendChild(box);
   });
+}
+function applyQualityFinding(f, replacement, skipRender) {
+  const ta = document.getElementById('reportQualityModified');
+  if (ta) qualityModifiedText = ta.value;
+  replacement = String(replacement || '').trim();
+  if (!replacement) { showToast('اكتب التعديل المقترح أولاً'); return false; }
+  if (f.applyMode !== 'replace' && f.applyMode !== 'insert-after') {
+    showToast('لا يوجد نص بديل جاهز لهذه الملاحظة؛ انتقل إلى موضعها وعدّل التقرير المعدل يدوياً');
+    return false;
+  }
+  const text = qualityModifiedText || '';
+  const idx = qualityLocate(f, text);
+  if (idx < 0) { showToast('تعذر العثور على موضع الملاحظة في التقرير المعدل'); return false; }
+  if (f.applyMode === 'insert-after') {
+    const nl = text.indexOf('\n', idx);
+    qualityModifiedText = nl === -1 ? text + '\n' + replacement : text.slice(0, nl) + '\n' + replacement + text.slice(nl);
+  } else {
+    const needle = f.findText || f.excerpt;
+    qualityModifiedText = text.slice(0, idx) + replacement + text.slice(idx + needle.length);
+  }
+  delete qualitySelected[f.id];
+  if (ta) ta.value = qualityModifiedText;
+  if (!skipRender) { renderQualityFindings(); showToast('تم تطبيق التعديل ✓'); }
+  return true;
+}
+function applySelectedQualityFindings() {
+  const edits = {};
+  document.querySelectorAll('#reportQualityFindings textarea.quality-suggestion').forEach(ta => {
+    edits[ta.getAttribute('data-finding-id')] = ta.value;
+  });
+  const list = lastQualityFindings.filter(f => qualitySelected[f.id]);
+  if (!list.length) { showToast('حدد ملاحظة واحدة على الأقل أولاً'); return; }
+  list.sort((a, b) => (b.line || 0) - (a.line || 0));
+  let applied = 0;
+  list.forEach(f => { if (applyQualityFinding(f, edits[f.id], true)) applied++; });
+  renderQualityFindings();
+  showToast(applied ? 'تم تطبيق ' + applied + ' تعديل ✓' : 'تعذر تطبيق التعديلات المحددة');
+}
+function goToQualityFinding(f) {
+  const wrap = document.getElementById('reportQualityModifiedWrap');
+  const ta = document.getElementById('reportQualityModified');
+  if (wrap) wrap.classList.remove('hidden');
+  if (!ta) return;
+  qualityModifiedText = ta.value;
+  const idx = qualityLocate(f, qualityModifiedText);
+  if (idx < 0) {
+    if (f.line) {
+      const start = qualityLineStart(qualityModifiedText, f.line);
+      ta.focus();
+      ta.setSelectionRange(start, (qualityModifiedText.split('\n')[f.line - 1] || '').length + start);
+    } else showToast('تعذر العثور على موضع الملاحظة في التقرير المعدل');
+    return;
+  }
+  const needle = f.findText || f.excerpt || '';
+  ta.focus();
+  ta.setSelectionRange(idx, idx + needle.length);
+  const lh = parseFloat(getComputedStyle(ta).lineHeight);
+  if (isFinite(lh)) {
+    const lineNo = qualityModifiedText.slice(0, idx).split('\n').length - 1;
+    ta.scrollTop = Math.max(0, lineNo * lh - lh * 3);
+  }
+  ta.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function copyModifiedReport() {
+  const ta = document.getElementById('reportQualityModified');
+  if (ta) qualityModifiedText = ta.value;
+  const text = qualityModifiedText || '';
+  if (!text) { showToast('لا يوجد تقرير معدل للنسخ'); return; }
+  function fallback() {
+    const tmp = document.createElement('textarea');
+    tmp.value = text;
+    tmp.style.cssText = 'position:fixed;top:-9999px;opacity:0';
+    document.body.appendChild(tmp);
+    tmp.focus(); tmp.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { /* ignore */ }
+    tmp.remove();
+    showToast(ok ? 'تم نسخ التقرير المعدل ✓' : 'يرجى النسخ يدوياً');
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast('تم نسخ التقرير المعدل ✓'), fallback);
+  } else fallback();
+}
+function checkReport() {
+  const panel = document.getElementById('reportQualityResults');
+  if (!panel || !window.ReportChecker) { showToast('تعذر تحميل أداة فحص جودة التقرير'); return; }
+  const originalText = buildPlainText();
+  if (qualityModifiedText === null || originalText !== qualityOriginalText) {
+    qualityOriginalText = originalText;
+    qualityModifiedText = originalText;
+    qualityDismissed = {};
+    qualitySelected = {};
+  }
   panel.classList.remove('hidden');
+  const wrap = document.getElementById('reportQualityModifiedWrap');
+  if (wrap) wrap.classList.remove('hidden');
+  qualitySyncModified();
+  renderQualityFindings();
   panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
