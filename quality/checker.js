@@ -36,7 +36,11 @@
   var ORDINALS = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس'];
   var NUM_SRC = '\\d{1,3}(?:[,٬.]\\d{3})+(?!\\d)(?:[.٫]\\d+)?|\\d+(?:[.٫]\\d+)?';
   var DATE_SRC = '\\d{1,4}\\s*[\\/\\-]\\s*\\d{1,2}\\s*[\\/\\-]\\s*\\d{1,4}';
-  var RELATIONS = /(^|[\s(\-–—،\/])(اخ|اخو|اخت|شقيق|شقيقه|زوج|زوجه|زوجته|زوجها|والد|والده|والدته|والدها|اب|ام|ابن|ابنه|ابنته|عم|عمه|خال|خاله|صديق|جار|قريب|قريبه|نسيب|صهر|حما|حماه|شريك|موظف|زميل)(ه|ته|تها)?(?=$|[\s)\-–—،.\/])|صله/;
+  // Concrete relationship words only (never a bare "صلة", which states nothing).
+  // Equivalent Arabic phrasings are matched with an optional definite article.
+  var REL_TOKEN_SRC = '(?:ابنته|ابنها|ابنه|ابن|بنتها|بنت|اخوها|اخو|اخته|اخت|اخي|اخ|شقيقه|شقيق|زوجته|زوجها|زوجه|زوج|والدتها|والدها|والدته|والده|والد|اب|ام|عمته|عمه|عم|خالته|خاله|خال|جدته|جده|جد|حفيده|حفيد|صديقه|صديق|جاره|جار|قريبه|قريب|نسيبه|نسيب|صهر|حماته|حماها|حماه|حما|شريكته|شريكه|شريك|موظفه|موظف|زميلته|زميله|زميل)';
+  var RELATIONS = new RegExp('(^|[\\s(\\-–—،\\/])(?:ال)?' + REL_TOKEN_SRC + '(?:ه|ها|ته|تها)?(?=$|[\\s)\\-–—،.\\/])');
+  var REL_END = new RegExp('(?:ال)?' + REL_TOKEN_SRC + '(?:ه|ها|ته|تها)?(?:\\s+(?:العميل|الضامن|الضامنه|الضمان))?(?:\\s+(?:ويدعى|وتدعى|يدعى|تدعى|ويسمى|يسمى|اسمه|اسمها))?\\s*[:\\/\\-–—،]?\\s*$');
 
   function normalize(s) {
     return String(s)
@@ -73,15 +77,34 @@
   function fmt(n) { return Number(Math.round(n * 100) / 100).toLocaleString('en-US'); }
   function differs(a, b) { return Math.abs(a - b) > Math.max(1, Math.abs(b) * 0.005); }
 
-  function parseDate(text) {
-    var m = String(text).match(new RegExp(DATE_SRC));
-    if (!m) return null;
-    var p = m[0].split(/\s*[\/\-]\s*/).map(Number), y, mo, d;
-    if (p[0] > 999) { y = p[0]; mo = p[1]; d = p[2]; } else { d = p[0]; mo = p[1]; y = p[2]; }
+  var MONTH_NAMES = { 'يناير': 1, 'فبراير': 2, 'مارس': 3, 'ابريل': 4, 'مايو': 5, 'يونيو': 6, 'يوليو': 7, 'اغسطس': 8, 'سبتمبر': 9, 'اكتوبر': 10, 'نوفمبر': 11, 'ديسمبر': 12 };
+  function makeDate(y, mo, d, raw) {
     if (y < 100) y += 2000;
     var date = new Date(y, mo - 1, d);
     var valid = date.getFullYear() === y && date.getMonth() === mo - 1 && date.getDate() === d;
-    return { date: valid ? date : null, raw: m[0] };
+    return { date: valid ? date : null, raw: raw };
+  }
+  function parseDate(text) {
+    var m = String(text).match(new RegExp(DATE_SRC));
+    if (m) {
+      var p = m[0].split(/\s*[\/\-]\s*/).map(Number), y, mo, d;
+      if (p[0] > 999) { y = p[0]; mo = p[1]; d = p[2]; } else { d = p[0]; mo = p[1]; y = p[2]; }
+      return makeDate(y, mo, d, m[0]);
+    }
+    // Dotted day.month.year is the same date in another valid format, not a missing value.
+    var dm = String(text).match(/(\d{1,2})\.(\d{1,2})\.(\d{2,4})(?!\d)/);
+    if (dm && Number(dm[2]) >= 1 && Number(dm[2]) <= 12 && Number(dm[1]) >= 1 && Number(dm[1]) <= 31) {
+      return makeDate(Number(dm[3]), Number(dm[2]), Number(dm[1]), dm[0]);
+    }
+    // Arabic month names: "01 مارس 2025" / "مارس 01 2025".
+    var nt = normalize(text);
+    var mm = nt.match(new RegExp('(\\d{1,2})\\s+(' + Object.keys(MONTH_NAMES).join('|') + ')\\s+(\\d{4})')) ||
+             nt.match(new RegExp('(' + Object.keys(MONTH_NAMES).join('|') + ')\\s+(\\d{1,2})\\s+(\\d{4})'));
+    if (mm) {
+      if (MONTH_NAMES[mm[2]]) return makeDate(Number(mm[3]), MONTH_NAMES[mm[2]], Number(mm[1]), mm[0]);
+      return makeDate(Number(mm[3]), MONTH_NAMES[mm[1]], Number(mm[2]), mm[0]);
+    }
+    return null;
   }
 
   function headingOf(c) {
@@ -203,10 +226,32 @@
     // ───── Guarantors ─────
     var guarantors = [], byName = {};
     function addGuarantor(rawName, line, ordinal) {
-      var parts = rawName.split(/\s*(?:[\-–—(،]|صله القرابه\s*:?)\s*/);
-      var name = (parts[0] || '').replace(/[:.]+$/, '').trim();
+      var raw = String(rawName || '').trim();
+      var rel = false;
+      // Relation stated BEFORE the name: "شقيق العميل خالد احمد علي",
+      // "اخو العميل ويدعى / خالد احمد علي". Strip it from the candidate name.
+      var pre = raw.match(new RegExp('^(?:ال)?' + REL_TOKEN_SRC + '(?:ه|ها|ته|تها)?\\s+(?:العميل|الضامن|الضامنه)(?:\\s+(?:ويدعى|وتدعى|يدعى|تدعى|ويسمى|يسمى|اسمه|اسمها))?\\s*[:\\/\\-–—،]?\\s*(.+)$'));
+      if (pre && pre[1].split(' ').filter(Boolean).length >= 2) { rel = true; raw = pre[1].trim(); }
+      var parts = raw.split(/\s*(?:[\-–—(،]|صله القرابه\s*:?)\s*/);
+      var candidate = (parts[0] || '').trim();
+      var restText = parts.slice(1).join(' ');
+      // Colon form: "خالد احمد علي : شقيق العميل".
+      var colonAt = candidate.indexOf(':');
+      if (colonAt > 0) {
+        restText = candidate.slice(colonAt + 1) + ' ' + restText;
+        candidate = candidate.slice(0, colonAt).trim();
+      }
+      // Relation stated after the name with no separator: "خالد احمد علي وهو شقيق العميل".
+      var suffix = candidate.match(new RegExp('^(.*\\S)\\s+(?:وهو|وهي)?\\s*(?:[:\\-–—،]\\s*)?(?:ال)?' + REL_TOKEN_SRC + '(?:ه|ها|ته|تها)?(?:\\s+(?:العميل|الضامن|الضامنه|الضمان))?\\s*$'));
+      if (suffix && suffix[1].split(' ').filter(Boolean).length >= 2) {
+        rel = true;
+        restText = candidate.slice(suffix[1].length) + ' ' + restText;
+        candidate = suffix[1].trim();
+      }
+      var name = candidate.replace(/[:.]+$/, '').trim();
       if (name.split(' ').length < 2 || /\d|سجل|ائتماني|لا يوجد|صله/.test(name)) return;
-      var rel = RELATIONS.test(rawName.slice(parts[0].length));
+      // A concrete relation word anywhere in the remainder (a bare "صلة" states nothing).
+      if (!rel) rel = RELATIONS.test(restText) || RELATIONS.test(raw.slice(raw.indexOf(name) + name.length));
       var g = byName[name];
       if (g) {
         g.relation = g.relation || rel;
@@ -235,8 +280,37 @@
     if (!guarantors.length && !saysNoGuarantor) {
       add('no-guarantor', 'important', 'guarantors', 'لم يتم التعرف على أي ضامن', 'إن كان التمويل بضامن فاذكر اسمه وصلته بالعميل، وإن كان بدون ضامن فاذكر ذلك صراحة.', null, 'guarantors');
     }
+    // A guarantor's relationship counts as clearly stated when it is written in his
+    // own entry (any wording/order), or in any other line that names him together
+    // with a concrete relation, or — for a sole guarantor — in a line that clearly
+    // links "الضامن" to "العميل" with that relation. Checked AFTER the relationship
+    // section is parsed so a clear statement there suppresses the finding.
+    function hasClearGuarantorRelation(g) {
+      if (g.relation) return true;
+      for (var li = 0; li < lines.length; li++) {
+        var c = lines[li].c;
+        var idx = c.indexOf(g.name);
+        if (idx >= 0) {
+          var before = c.slice(Math.max(0, idx - 60), idx);
+          var after = c.slice(idx + g.name.length, idx + g.name.length + 60);
+          if (RELATIONS.test(after)) return true;
+          if (REL_END.test(before)) return true;
+          // Explicit statement that there is no kinship for this named person.
+          var noKin = /(لا (توجد|يوجد)|عدم وجود|انعدام)[^\n]{0,20}(صله قرابه|قرابه)|ليس (هناك )?(قريب|صله قرابه)|غير قريب|لا تربطهما (صله قرابه|قرابه)/;
+          if (noKin.test(after) || noKin.test(before)) return true;
+        }
+      }
+      if (guarantors.length === 1) {
+        var linkRe = new RegExp('(?:الضامن|الكفيل)[^\\n]{0,40}(?:ال)?' + REL_TOKEN_SRC + '[^\\n]{0,30}العميل|(?:ال)?' + REL_TOKEN_SRC + '[^\\n]{0,30}(?:الضامن|الكفيل)[^\\n]{0,30}العميل|(صله|قرابه)[^\\n]{0,30}(?:الضامن|الكفيل)[^\\n]{0,30}بالعميل[^\\n]{0,30}(?:ال)?' + REL_TOKEN_SRC);
+        var noneRe = /((لا (توجد|يوجد)|عدم وجود|انعدام)[^\n]{0,20}(صله قرابه|قرابه)|ليس (هناك )?(قريب|صله قرابه))[^\n]{0,40}(العميل|الضامن)|(العميل|الضامن)[^\n]{0,40}((لا (توجد|يوجد)|عدم وجود|انعدام)[^\n]{0,20}(صله قرابه|قرابه)|ليس (هناك )?(قريب|صله قرابه))/;
+        for (var lj = 0; lj < lines.length; lj++) {
+          var lc = lines[lj].c;
+          if (linkRe.test(lc) || noneRe.test(lc)) return true;
+        }
+      }
+      return false;
+    }
     guarantors.forEach(function (g) {
-      if (!g.relation) add('guarantor-relation', 'important', 'guarantors', 'صلة الضامن غير مذكورة: ' + g.name, 'لم تُكتب صلة هذا الضامن بالعميل.', g.line);
       if (client && client.value && normalize(client.value).indexOf(g.name) === 0) {
         add('guarantor-is-client', 'important', 'consistency', 'اسم الضامن مطابق لاسم العميل', 'راجع اسم الضامن «' + g.name + '».', g.line);
       }
@@ -256,22 +330,39 @@
     function recValue(r, re) {
       for (var i = 0; i < r.lines.length; i++) {
         var m = r.lines[i].c.match(re);
-        if (m) return { line: r.lines[i], text: r.lines[i].c.slice(m.index + m[0].length) };
+        if (m) {
+          var text = r.lines[i].c.slice(m.index + m[0].length);
+          // Label on its own line with the value on the next (unlabelled) line.
+          if (!text.trim() && i + 1 < r.lines.length && r.lines[i + 1].c && !/:/.test(r.lines[i + 1].c)) text = r.lines[i + 1].c;
+          return { line: r.lines[i], text: text };
+        }
       }
       return null;
     }
     records.forEach(function (r) {
       var name = valueAfter(r.line, recStart) || 'جهة غير مسماة';
       var label = name.slice(0, 50);
-      var amount = recValue(r, /(مبلغ (القرض|التمويل)|قيمه (القرض|التمويل)|المبلغ)\s*[:\/]?/);
-      var inst = recValue(r, /(قسط( شهري)?|القسط( الشهري)?)\s*[:\/]?/);
-      var date = recValue(r, /(تاريخ (المنح|القرض|التمويل))\s*[:\/]?/);
+      var amount = recValue(r, /(مبلغ (القرض|التمويل|الممنوح)|قيمه (القرض|التمويل|الممنوح)|المبلغ|قرض بقيمه|تمويل بقيمه)\s*[:\/]?/);
+      var inst = recValue(r, /(قسط( شهري)?|القسط( الشهري)?|الدفعه الشهريه|دفعه شهريه|السداد الشهري|المدفوع شهريا)\s*[:\/]?/);
+      var date = recValue(r, /(تاريخ (المنح|القرض|التمويل|الاستلام|الصرف)|منح في|تاريخ صرف)\s*[:\/]?/);
       var delay = recValue(r, /((ايام )?(التاخير|التاخيرات|تاخير)( \(ايام\))?)\s*[:\/]?/);
+      // Each field is judged independently for THIS record only, and in its own
+      // valid formats (numeric, dotted, or Arabic month-name dates; "ألف" amounts).
+      var dateParsed = date ? parseDate(date.text) : null;
+      var datePresent = !!date && (!!dateParsed ||
+        /\d/.test(date.text) && /(يناير|فبراير|مارس|ابريل|مايو|يونيو|يوليو|اغسطس|سبتمبر|اكتوبر|نوفمبر|ديسمبر)/.test(date.text));
       var missing = [];
       if (!amount || firstNumber(amount.text) === null) missing.push('مبلغ القرض');
       if (!inst || firstNumber(inst.text) === null) missing.push('القسط الشهري');
-      if (!date) missing.push('تاريخ المنح');
-      if (missing.length) add('record-fields', 'important', 'credit', 'بيانات ناقصة في سجل: ' + label, 'غير مذكور: ' + missing.join('، ') + '.', r.line);
+      if (!datePresent) missing.push('تاريخ المنح');
+      if (missing.length) {
+        var whoTxt = r.section === 'clientCredit' ? 'للعميل' :
+          r.section === 'guarantorCredit' ? ('للضامن' + (r.g ? ' ' + ORDINALS[r.g - 1] : '')) : '';
+        var rf2 = add('record-fields', 'important', 'credit',
+          'بيانات ناقصة في سجل' + (whoTxt ? ' ' + whoTxt : '') + ': ' + label,
+          'الناقص في هذا السجل فقط: ' + missing.join('، ') + '.', r.line);
+        if (rf2) { rf2.missingFields = missing.slice(); rf2.recordWho = whoTxt; rf2.recordLabel = label; }
+      }
       if (date) {
         var d = parseDate(date.text);
         if (d && !d.date) add('record-date', 'important', 'consistency', 'تاريخ منح غير صحيح', 'التاريخ «' + d.raw + '» غير موجود في التقويم.', date.line);
@@ -624,9 +715,33 @@
 
     // ───── Documents, inquiries, final assessment ─────
     need('documents', 'important', 'docs', /(مستند|سجل تجاري|بطاقه ضريبيه|رخصه|عقد|كشف حساب|ايصال|فواتير|حيازه زراعيه)/, 'المستندات غير مذكورة', 'اذكر المستندات المقدمة والمطلوبة.', 'docs');
-    need('relationship', 'important', 'docs', /(صله (ال)?قرابه|فحص القرابه|الدلتا)/, 'نتيجة فحص صلة القرابة غير مذكورة', 'اذكر نتيجة الفحص على نظام الشركة.', 'relationship');
     var relBody = inSection('relationship');
-    if (relBody.length && !relBody.some(function (l) { return !l.heading && l.c; })) add('relationship-empty', 'important', 'docs', 'قسم نتيجة الفحص فارغ', 'العنوان موجود بدون نتيجة.', relBody[0]);
+    var relHeadingPresent = relBody.some(function (l) { return l.heading; });
+    function relAfterHeading(l) {
+      var ci = l.c.indexOf(':');
+      return ci >= 0 ? l.c.slice(ci + 1).trim() : '';
+    }
+    // Content on following lines, or stated on the heading line itself after ":".
+    var relBodyHasContent = relBody.some(function (l) { return (!l.heading && l.c) || (l.heading && relAfterHeading(l)); });
+    // Equivalent wordings of a stated relationship result, anywhere in the
+    // report: a kinship phrase, the inquiry system, an explicit "no kinship",
+    // or a concrete relation linking a person to the customer/guarantor.
+    function isRelStatement(l) {
+      if (!l.c) return false;
+      var c = l.c;
+      if (l.heading) { c = relAfterHeading(l); if (!c) return false; }
+      if (/(قرابه|الدلتا)/.test(c)) return true;
+      if (l.section === 'relationship' && RELATIONS.test(c) && /(العميل|الضامن|الضامنه)/.test(c)) return true;
+      if (RELATIONS.test(c) && /(العميل)/.test(c) && /(الضامن|الكفيل|ويدعى|وتدعى|يدعى|تدعى)/.test(c)) return true;
+      return false;
+    }
+    var relExplained = lines.some(isRelStatement);
+    if (!relHeadingPresent && !relExplained) {
+      add('relationship', 'important', 'docs', 'نتيجة فحص صلة القرابة غير مذكورة', 'اذكر نتيجة الفحص على نظام الشركة.', null, 'relationship');
+    }
+    if (relBody.length && !relBodyHasContent && !relExplained) {
+      add('relationship-empty', 'important', 'docs', 'قسم نتيجة الفحص فارغ', 'العنوان موجود بدون نتيجة.', relBody[0]);
+    }
 
     // ───── Family relationships: standardised presentation ─────
     // Relatives detected in the relationship result are re-presented in one consistent
@@ -636,7 +751,7 @@
     var relationships = [], relationshipsText = '';
     (function () {
       // Boundaries keep "عم" from matching inside "عميل/العميل" and "اخ" inside longer words.
-      var REL_RAW = /(?:^|[\s/:،\-])(شقيقة|شقيق|أخته|اخته|أخت|اخت|أخوه|اخوه|أخو|اخو|أخ|اخ|زوجته|زوجها|زوجة|زوجه|زوج|والدته|والدتها|والدة|والده|والد|ابنته|ابنة|ابنها|ابنه|ابن|عمه|عم|خاله|خال|حماه|حماها|حما|قريبة|قريبه|قريب|نسيب|صهر)(?=$|[\s/:،.\-])/;
+      var REL_RAW = /(?:^|[\s/:،\-])(شقيقة|شقيق|أخته|اخته|أخت|اخت|أخوه|اخوه|أخوه|أخو|اخو|أخ|اخ|زوجته|زوجها|زوجة|زوجه|زوج|والدته|والدتها|والدة|والده|والد|ابنته|ابنة|ابنها|ابنه|ابن|بنتها|بنت|عمه|عمته|عم|خاله|خالته|خال|جدته|جدة|جده|جد|حفيده|حفيد|حماه|حماها|حماته|حما|قريبة|قريبه|قريب|نسيب|نسيبه|صهر)(?=$|[\s/:،.\-])/;
       // Base relation only; "whose relative" (العميل / الضامن / الضامنة) is parsed from the
       // text following the relation word so a name is never shown without it.
       var REL_BASE = {
@@ -644,8 +759,9 @@
         'اخ': 'شقيق', 'اخو': 'شقيق', 'اخي': 'شقيق', 'اخوه': 'شقيق',
         'زوج': 'زوج', 'زوجها': 'زوج', 'زوجه': 'زوجة',
         'والد': 'والد', 'والده': 'والدة', 'والدته': 'والدة',
-        'ابن': 'ابن', 'ابنه': 'ابن', 'ابنها': 'ابن', 'ابنته': 'ابنة',
-        'عم': 'عم', 'عمه': 'عم', 'خال': 'خال', 'خاله': 'خال',
+        'ابن': 'ابن', 'ابنه': 'ابن', 'ابنها': 'ابن', 'ابنته': 'ابنة', 'بنت': 'ابنة', 'بنتها': 'ابنة',
+        'عم': 'عم', 'عمه': 'عم', 'عمته': 'عمة', 'خال': 'خال', 'خاله': 'خال', 'خالته': 'خالة',
+        'جد': 'جد', 'جده': 'جدة', 'جدته': 'جدة', 'حفيد': 'حفيد', 'حفيده': 'حفيدة',
         'حما': 'حما', 'حماه': 'حما', 'حماها': 'حما',
         'قريب': 'قريب', 'قريبه': 'قريبة', 'نسيب': 'نسيب', 'صهر': 'صهر'
       };
@@ -690,18 +806,35 @@
         var relNorm = relM ? normalize(relM[1]) : '';
         var whose = 'العميل';
         if (relM) {
-          var wm = raw.slice(relM.index + relM[0].length)
-            .match(/^\s*(?:لدى|عند)?\s*(العميل|الضامن|الضامنة|الضامنه)(?=$|[\s/:،.\-])/);
+          // Whose relative: the first العميل/الضامن/الضامنة in the head of the phrase
+          // after the relation word — also inside chains like "ابن عم الضامن".
+          var head = raw.slice(relM.index + relM[0].length).split(/\s+(?:ويدعى|وتدعى|يدعى|تدعى|وهو|وهي|اسمه|اسمها)\s+/)[0];
+          var wm = head.match(/(العميل|الضامن|الضامنة|الضامنه)(?=$|[\s/:،.\-])/);
           if (wm) whose = wm[1] === 'الضامنه' ? 'الضامنة' : wm[1];
         }
         var relation = relM ? ((REL_BASE[relNorm] || relM[1].trim()) + ' ' + whose) : 'صلة قرابة بالعميل';
         var name = fieldAfter(raw, /(?:ويدعى|وتدعى|يدعى|تدعى|ويسمى|يسمى)\s*\/?\s*:?\s*([^\-–—،,؛;]+)/) ||
                    fieldAfter(raw, /(?:اسمه|اسمها|الاسم)\s*\/?\s*:?\s*([^\-–—،,؛;]+)/);
         if (!name && relM) {
-          var rest = raw.slice(relM.index + relM[0].length)
-            .replace(/^\s*(?:العميل|الضامن|الضامنة|الضامنه|لدى العميل|لدى الضامن|لدى الضامنة|عند العميل|عند الضامن|عند الضامنة)\s*/, '').replace(/^\s*[\/\-:،]\s*/, '');
+          var rest = raw.slice(relM.index + relM[0].length);
+          // Strip a leading chain of relation/whose words: "ابن عم الضامن خالد...".
+          for (var stripN = 0; stripN < 4; stripN++) {
+            var stripped = rest.replace(/^\s*(?:لدى|عند|العميل|الضامن|الضامنة|الضامنه|عم|عمه|عمته|خال|خاله|خالته|ابن|ابنه|بنت|زوج|زوجه|والد|والده|اخ|اخت|شقيق|شقيقه|قريب|قريبه)\s+/, '');
+            if (stripped === rest) break;
+            rest = stripped;
+          }
+          rest = rest.replace(/^\s*[\/\-:،]\s*/, '');
           var cand = cleanName(rest);
           if (validName(cand)) name = cand;
+        }
+        if (!name && relM) {
+          // Name stated BEFORE the relation: "خالد احمد علي وهو شقيق العميل".
+          var beforeRel = raw.slice(0, relM.index).replace(/[\s\-–—,،/]+$/, '')
+            .replace(/\s+(?:وهو|وهي)$/, '').replace(/^(?:الضامن|الكفيل)\s+/, '').trim();
+          if (beforeRel.split(' ').filter(Boolean).length <= 5 && !/(تبين|بالفحص|نتيجه|يوجد|صله)/.test(normalize(beforeRel))) {
+            var cand2 = cleanName(beforeRel);
+            if (validName(cand2)) name = cand2;
+          }
         }
         if (!name) return;
 
@@ -780,6 +913,13 @@
           parsed[0].line, 'relationship');
       }
     })();
+    // Deferred until the relationship section has been read: a relationship clearly
+    // stated there (or anywhere naming this guarantor) is not missing.
+    guarantors.forEach(function (g) {
+      if (!hasClearGuarantorRelation(g)) {
+        add('guarantor-relation', 'important', 'guarantors', 'صلة الضامن غير مذكورة: ' + g.name, 'لم تُكتب صلة هذا الضامن بالعميل.', g.line);
+      }
+    });
     need('field-inquiry', 'optional', 'docs', /(استعلام ميداني|بالسؤال|سؤال الجيران|الجيران|الموردين|المورد|اهل المنطقه|تم الاستعلام)/, 'الاستعلام الميداني غير مذكور', 'يمكن ذكر نتيجة سؤال الجيران أو الموردين.', 'docs');
 
     var verdict = field(/(^تقييم العميل|^التوصيه|^الراي النهائي)/);
@@ -817,7 +957,7 @@
       'guarantor-relation': 'اذكر صلة الضامن بالعميل.', 'guarantor-is-client': 'راجع اسم الضامن؛ يبدو مطابقاً لاسم العميل.',
       'guarantor-credit': 'اذكر السجل الائتماني للضامن أو أنه لا يوجد له سجل.',
       'guarantor-credit-count': 'اذكر السجل الائتماني لكل ضامن مذكور.',
-      'record-fields': 'استكمل بيانات السجل الناقصة: المبلغ والقسط وتاريخ المنح.',
+      // 'record-fields' wanted text is built per record from its actually-missing fields.
       'record-date': 'صحح تاريخ المنح غير الصحيح.', 'record-date-future': 'راجع تاريخ المنح بعد تاريخ الزيارة.',
       'delay': 'وضح سبب التأخير وموقف السداد الحالي.',
       'delay-contradiction': 'وحد إفادة الانتظام مع التأخيرات المسجلة.',
@@ -848,7 +988,7 @@
       'field-inquiry': 'وضح مصادر الاستعلام الميداني.', 'no-final': 'اكتب التقييم النهائي والتوصية.',
       'stretched': 'صحح الحروف المكررة في الكلمة.', 'punct': 'صحح علامات الترقيم المكررة في السطر.',
       'parens': 'أكمل الأقواس الناقصة في السطر.', 'long': 'قسم النص الطويل إلى نقاط أو جمل أقصر.',
-      'blank-lines': 'قلل الأسطر الفارغة المتتالية.', 'placeholder': 'استكمل الجزء الناقص بدلاً من الرمز المكتوب.',
+      'placeholder': 'استكمل الجزء الناقص بدلاً من الرمز المكتوب.',
       'empty-label': 'اكتب قيمة الحقل بدل تركه فارغاً.',
       'doc-review-large-financing': 'اذكر مراجعة السجل التجاري أو البطاقة الضريبية للنشاط.',
       'seasonal-livestock-count': 'وضح عدد رؤوس الماشية التي تمت معاينتها.',
@@ -870,6 +1010,9 @@
         var head = null;
         for (var hi = 0; hi < lines.length; hi++) { if (lines[hi].heading && lines[hi].section === 'relationship') { head = lines[hi]; break; } }
         if (head) { mode = 'insert-after'; findText = head.raw.trim(); }
+      } else if (f.rule === 'record-fields' && f.missingFields && f.missingFields.length) {
+        // Only the fields actually missing in THIS record — never fields already present.
+        wanted = 'استكمل ' + f.missingFields.join(' و') + ' للسجل.';
       } else if (f.rule === 'spelling') {
         var parts = (f.corrections || []).map(function (c) { return c.from + ' ← ' + c.to; });
         (f.dedupeWords || []).forEach(function (w) { parts.push('تكرار «' + w + '»'); });
@@ -961,14 +1104,8 @@
         'صحح الأخطاء الإملائية: ' + parts.join('، ') + '.', firstSpellingLine || arabicDigits);
       if (sf) { sf.corrections = corrList; sf.dedupeWords = dedupes; sf.normalizeDigits = digitsFix; }
     }
-    var blank = 0;
-    for (var i = 0; i < lines.length; i++) {
-      blank = lines[i].n ? 0 : blank + 1;
-      if (blank === 4 && lines.slice(i + 1).some(function (l) { return l.n; })) {
-        add('blank-lines', 'optional', 'language', 'مسافات فارغة كبيرة', 'يوجد أكثر من ثلاثة أسطر فارغة متتالية.', lines[i]);
-        break;
-      }
-    }
+    // Blank lines and spacing are cosmetic layout: never findings on their own.
+    // Formatting is reported only when it genuinely harms readability (above).
   }
 
   return { analyze: analyze, normalize: normalize, parseNumbers: parseNumbers, SECTIONS: SECTIONS, AREAS: AREAS };
