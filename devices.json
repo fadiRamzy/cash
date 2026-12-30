@@ -18030,6 +18030,16 @@
       "lastSeen": "2026-12-24T12:13:43.787Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "abano5646ub.gerges@cash-eg.org",
+      "deviceId": "6369c92f-85ac-430d-ac81-58be473f1706",
+      "deviceType": "Laptop-Desktop",
+      "browser": "Firefox",
+      "firstSeen": "2026-12-30T08:20:15.267Z",
+      "lastSeen": "2026-12-30T08:20:15.267Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
