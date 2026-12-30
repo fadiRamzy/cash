@@ -18040,6 +18040,16 @@
       "lastSeen": "2026-12-30T08:20:15.267Z",
       "status": "enabled",
       "enabled": true
+    },
+    {
+      "username": "fady.ajfjdjfchdel@cash-eg.org",
+      "deviceId": "293c95ee-8e81-4277-a84c-ae560342f95a",
+      "deviceType": "Mobile",
+      "browser": "Chrome",
+      "firstSeen": "2026-12-30T10:49:51.009Z",
+      "lastSeen": "2026-12-30T10:49:51.009Z",
+      "status": "enabled",
+      "enabled": true
     }
   ]
 }
