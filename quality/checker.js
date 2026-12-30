@@ -134,8 +134,10 @@
       if (seen[id]) return;
       seen[id] = 1;
       var key = section || (line ? line.section : 'general');
-      findings.push({ id: id, rule: rule, severity: severity, area: area, title: title, explanation: why,
-        section: SECTIONS[key], line: line ? line.no : null, excerpt: excerpt });
+      var created = { id: id, rule: rule, severity: severity, area: area, title: title, explanation: why,
+        section: SECTIONS[key], line: line ? line.no : null, excerpt: excerpt };
+      findings.push(created);
+      return created;
     }
     function find(re, list) { return (list || lines).filter(function (l) { return re.test(l.c); }); }
     function has(re) { return re.test(all); }
@@ -563,9 +565,7 @@
     }
     if (largeCandidate && !docReviewed) {
       add('doc-review-large-financing', 'important', 'docs', 'مراجعة السجل التجاري أو البطاقة الضريبية غير مذكورة لتمويل ' + fmt(largeCandidate.value),
-        'الموجود: مبلغ التمويل ' + fmt(largeCandidate.value) + ' جنيه ولا توجد إفادة صريحة بمراجعة السجل التجاري أو البطاقة الضريبية.\n' +
-        'المطلوب: إفادة صريحة بمراجعة السجل التجاري أو البطاقة الضريبية للنشاط.\n' +
-        'التعديل المقترح: تمت مراجعة [السجل التجاري / البطاقة الضريبية] للنشاط.', largeCandidate.line);
+        'اذكر مراجعة السجل التجاري أو البطاقة الضريبية للنشاط.', largeCandidate.line);
     }
 
     // B. Seasonal financing (all amounts). Only loans the report itself identifies as seasonal
@@ -587,9 +587,7 @@
         }
         if (!stockLine) stockLine = livestockLines[0];
         add('seasonal-livestock-count', 'important', 'business', 'عدد رؤوس الماشية المعاينة غير مذكور',
-          'الموجود: ' + stockLine.raw.trim().slice(0, 80) + '\n' +
-          'المطلوب: ذكر عدد الرؤوس التي تمت معاينتها.\n' +
-          'التعديل المقترح: تم معاينة عدد [عدد الرؤوس] رأس ماشية بالنشاط.', stockLine);
+          'وضح عدد رؤوس الماشية التي تمت معاينتها.', stockLine);
       }
     }
     var agriLines = lines.filter(function (l) { return /(زراع|محاصيل|فلاح|حيازه زراعيه|ارض زراعيه)/.test(l.c); });
@@ -597,9 +595,7 @@
       var hasHolding = /(\d[\d,]*\s*(فدان|قيراط|سهم|اسهم))|((فدان|قيراط|سهم)[^\n]{0,20}\d)/.test(all);
       if (!hasHolding) {
         add('seasonal-agricultural-holding', 'important', 'business', 'مساحة الحيازة الزراعية غير مذكورة',
-          'الموجود: ' + agriLines[0].raw.trim().slice(0, 80) + '\n' +
-          'المطلوب: ذكر مساحة الحيازة بالفدان والقيراط والسهم.\n' +
-          'التعديل المقترح: مساحة الحيازة الزراعية: [ ] فدان و[ ] قيراط و[ ] سهم.', agriLines[0]);
+          'اذكر مساحة الحيازة الزراعية بالفدان والقيراط والسهم.', agriLines[0]);
       }
     }
 
@@ -641,15 +637,17 @@
     (function () {
       // Boundaries keep "عم" from matching inside "عميل/العميل" and "اخ" inside longer words.
       var REL_RAW = /(?:^|[\s/:،\-])(شقيقة|شقيق|أخته|اخته|أخت|اخت|أخوه|اخوه|أخو|اخو|أخ|اخ|زوجته|زوجها|زوجة|زوجه|زوج|والدته|والدتها|والدة|والده|والد|ابنته|ابنة|ابنها|ابنه|ابن|عمه|عم|خاله|خال|حماه|حماها|حما|قريبة|قريبه|قريب|نسيب|صهر)(?=$|[\s/:،.\-])/;
-      var REL_DISPLAY = {
-        'شقيق': 'شقيق العميل', 'شقيقه': 'شقيقة العميل', 'اخت': 'شقيقة العميل', 'اخته': 'شقيقة العميل',
-        'اخ': 'شقيق العميل', 'اخو': 'شقيق العميل', 'اخي': 'شقيق العميل', 'اخوه': 'شقيق العميل',
-        'زوج': 'زوج العميل', 'زوجها': 'زوج العميل', 'زوجه': 'زوجة العميل',
-        'والد': 'والد العميل', 'والده': 'والدة العميل', 'والدته': 'والدة العميل',
-        'ابن': 'ابن العميل', 'ابنه': 'ابن العميل', 'ابنها': 'ابن العميل', 'ابنته': 'ابنة العميل',
-        'عم': 'عم العميل', 'عمه': 'عم العميل', 'خال': 'خال العميل', 'خاله': 'خال العميل',
-        'حما': 'حما العميل', 'حماه': 'حما العميل', 'حماها': 'حما العميل',
-        'قريب': 'قريب العميل', 'قريبه': 'قريبة العميل', 'نسيب': 'نسيب العميل', 'صهر': 'صهر العميل'
+      // Base relation only; "whose relative" (العميل / الضامن / الضامنة) is parsed from the
+      // text following the relation word so a name is never shown without it.
+      var REL_BASE = {
+        'شقيق': 'شقيق', 'شقيقه': 'شقيقة', 'اخت': 'شقيقة', 'اخته': 'شقيقة',
+        'اخ': 'شقيق', 'اخو': 'شقيق', 'اخي': 'شقيق', 'اخوه': 'شقيق',
+        'زوج': 'زوج', 'زوجها': 'زوج', 'زوجه': 'زوجة',
+        'والد': 'والد', 'والده': 'والدة', 'والدته': 'والدة',
+        'ابن': 'ابن', 'ابنه': 'ابن', 'ابنها': 'ابن', 'ابنته': 'ابنة',
+        'عم': 'عم', 'عمه': 'عم', 'خال': 'خال', 'خاله': 'خال',
+        'حما': 'حما', 'حماه': 'حما', 'حماها': 'حما',
+        'قريب': 'قريب', 'قريبه': 'قريبة', 'نسيب': 'نسيب', 'صهر': 'صهر'
       };
       var FEMALE = { 'شقيقه': 1, 'اخت': 1, 'اخته': 1, 'زوجه': 1, 'والده': 1, 'والدته': 1, 'ابنته': 1, 'عمه': 1, 'خاله': 1, 'قريبه': 1 };
       function cleanName(s) {
@@ -690,12 +688,18 @@
         var raw = r.text, norm = normalize(raw);
         var relM = raw.match(REL_RAW);
         var relNorm = relM ? normalize(relM[1]) : '';
-        var relation = REL_DISPLAY[relNorm] || (relM ? relM[1].trim() + ' العميل' : 'صلة قرابة بالعميل');
+        var whose = 'العميل';
+        if (relM) {
+          var wm = raw.slice(relM.index + relM[0].length)
+            .match(/^\s*(?:لدى|عند)?\s*(العميل|الضامن|الضامنة|الضامنه)(?=$|[\s/:،.\-])/);
+          if (wm) whose = wm[1] === 'الضامنه' ? 'الضامنة' : wm[1];
+        }
+        var relation = relM ? ((REL_BASE[relNorm] || relM[1].trim()) + ' ' + whose) : 'صلة قرابة بالعميل';
         var name = fieldAfter(raw, /(?:ويدعى|وتدعى|يدعى|تدعى|ويسمى|يسمى)\s*\/?\s*:?\s*([^\-–—،,؛;]+)/) ||
                    fieldAfter(raw, /(?:اسمه|اسمها|الاسم)\s*\/?\s*:?\s*([^\-–—،,؛;]+)/);
         if (!name && relM) {
           var rest = raw.slice(relM.index + relM[0].length)
-            .replace(/^\s*(?:العميل|لدى العميل|عند العميل)\s*/, '').replace(/^\s*[\/\-:،]\s*/, '');
+            .replace(/^\s*(?:العميل|الضامن|الضامنة|الضامنه|لدى العميل|لدى الضامن|لدى الضامنة|عند العميل|عند الضامن|عند الضامنة)\s*/, '').replace(/^\s*[\/\-:،]\s*/, '');
           var cand = cleanName(rest);
           if (validName(cand)) name = cand;
         }
@@ -796,72 +800,82 @@
 
     checkLanguage(lines, add);
 
-    // Concise actionable view of every finding: الموجود / المطلوب / التعديل المقترح, plus the
-    // exact text (or anchor) an explicit apply action may replace/insert after. Suggestions
-    // containing [brackets] are templates the employee completes before applying.
-    var SUGGESTIONS = {
-      'client-name': 'اسم العميل: [الاسم الكامل]', 'visit-date': 'تاريخ الزيارة: [اليوم/الشهر/السنة]',
-      'branch': 'الفرع: [الفرع]', 'officer': 'القائم بالزيارة: [الاسم]', 'activity': 'النشاط: [وصف النشاط]',
-      'client-status': 'الحالة: [عميل جديد / تجديد]', 'renewal-history': 'بيانات التعامل السابق: قيمة التجديد [ ] — تقييم العمليات وسلوك السداد [ ].',
-      'no-guarantor': 'الضمان: [اسم الضامن وصلته بالعميل / بدون ضامن]', 'guarantor-relation': 'صلة الضامن بالعميل: [الصلة]',
-      'guarantor-credit': 'السجل الائتماني للضامن: [ذكر السجل أو: لا يوجد سجل ائتماني]',
-      'no-credit-history': 'السجل الائتماني للعميل: [ذكر السجلات أو: لا يوجد سجل ائتماني]',
-      'no-obligations': 'الالتزامات الشهرية للعميل: [القيمة أو: لا يوجد]', 'obligation-empty': 'العميل: [القيمة أو: لا يوجد]',
-      'no-income': 'اجمالي الدخل الشهري: [القيمة]', 'no-expenses': 'اجمالي المصروفات الشهرية: [القيمة]',
-      'no-net': 'صافي الدخل الشهري: [القيمة]', 'no-final': 'التقييم النهائي: [التقييم والتوصية]',
-      'address': 'عنوان النشاط: [العنوان التفصيلي للنشاط]',
-      'inspection': 'تمت زيارة النشاط ومعاينته، ووصف ما تم مشاهدته: [الوصف]',
-      'tenure': 'يعمل في النشاط منذ [المدة/السنة].', 'premises': 'حيازة مقر النشاط: [ملك / إيجار] باسم [الاسم].',
-      'stock': 'المخزون/الأصول: [الوصف والقيمة التقريبية].', 'traffic': 'حركة البيع أثناء الزيارة: [الوصف].',
-      'documents': 'المستندات المقدمة والمطلوبة: [بيان المستندات].',
-      'relationship': 'نتيجة فحص صلة القرابة: [النتيجة].', 'relationship-empty': 'نتيجة فحص صلة القرابة: [النتيجة].',
-      'field-inquiry': 'تم الاستعلام الميداني بالسؤال من [الجيران / الموردين]: [النتيجة].',
-      'delay': '[سبب التأخير وموقف السداد الحالي].',
-      'record-fields': '[استكمال البيان الناقص في هذا السجل].',
-      'doc-review-large-financing': 'تمت مراجعة [السجل التجاري / البطاقة الضريبية] للنشاط.',
-      'seasonal-livestock-count': 'تم معاينة عدد [عدد الرؤوس] رأس ماشية بالنشاط.',
-      'seasonal-agricultural-holding': 'مساحة الحيازة الزراعية: [ ] فدان و[ ] قيراط و[ ] سهم.'
-    };
+    // Concise actionable view of every finding, plus the exact text (or anchor) an explicit
+    // apply action may replace/insert after.
+    // Short actionable instruction per finding (المطلوب). The suggested-edit field stays
+    // empty by default so the employee writes the correction himself; the only prefilled
+    // suggestion is the family-relationship reformulation, which he may accept or edit.
     var WANTED = {
-      'doc-review-large-financing': 'إفادة صريحة بمراجعة السجل التجاري أو البطاقة الضريبية للنشاط.',
-      'seasonal-livestock-count': 'ذكر عدد الرؤوس التي تمت معاينتها.',
-      'seasonal-agricultural-holding': 'ذكر مساحة الحيازة بالفدان والقيراط والسهم.',
-      'duplicate-record': 'التأكد من التكرار وحذف النسخة المكررة يدوياً إن ثبت أنه سجل واحد كُتب مرتين.',
-      'duplicate-entry': 'التأكد من التكرار وحذف النسخة المكررة يدوياً إن ثبت أنه بند واحد كُتب مرتين.',
-      'guarantor-duplicate': 'التأكد من التكرار وحذف سجل الضامن المكرر يدوياً إن ثبت أنه الشخص نفسه.',
-      'relationship-format': 'لا تعديل مطلوب؛ الصيغة الموحدة للمراجعة فقط.',
-      'empty-label': 'كتابة قيمة الحقل بدل تركه فارغاً.'
+      'client-name': 'اذكر اسم العميل كاملاً.', 'visit-date': 'اذكر تاريخ الزيارة باليوم والشهر والسنة.',
+      'branch': 'اذكر الفرع.', 'officer': 'اذكر اسم القائم بالزيارة.', 'activity': 'اذكر النشاط الأساسي للعميل.',
+      'client-status': 'حدد حالة العميل: جديد أم تجديد.',
+      'renewal-history': 'اذكر قيمة التجديد وتقييم العمليات وسلوك السداد السابق.',
+      'visit-date-format': 'صحح تاريخ الزيارة بصيغة يوم/شهر/سنة.', 'visit-date-invalid': 'صحح تاريخ الزيارة غير الصحيح.',
+      'visit-date-future': 'راجع تاريخ الزيارة المكتوب في المستقبل.',
+      'national-id': 'صحح الرقم القومي إلى 14 رقماً.', 'phone': 'صحح رقم المحمول إلى 11 رقماً.',
+      'no-guarantor': 'اذكر اسم الضامن وصلته بالعميل، أو اذكر أنه بدون ضامن.',
+      'guarantor-relation': 'اذكر صلة الضامن بالعميل.', 'guarantor-is-client': 'راجع اسم الضامن؛ يبدو مطابقاً لاسم العميل.',
+      'guarantor-credit': 'اذكر السجل الائتماني للضامن أو أنه لا يوجد له سجل.',
+      'guarantor-credit-count': 'اذكر السجل الائتماني لكل ضامن مذكور.',
+      'record-fields': 'استكمل بيانات السجل الناقصة: المبلغ والقسط وتاريخ المنح.',
+      'record-date': 'صحح تاريخ المنح غير الصحيح.', 'record-date-future': 'راجع تاريخ المنح بعد تاريخ الزيارة.',
+      'delay': 'وضح سبب التأخير وموقف السداد الحالي.',
+      'delay-contradiction': 'وحد إفادة الانتظام مع التأخيرات المسجلة.',
+      'record-contradiction': 'وحد إفادة «لا يوجد سجل» مع السجلات المذكورة.',
+      'no-credit-history': 'اذكر السجل الائتماني للعميل أو أنه لا يوجد سجل.',
+      'duplicate-record': 'تأكد من التكرار واحذف النسخة المكررة يدوياً إن ثبت أنه سجل واحد كُتب مرتين.',
+      'duplicate-entry': 'تأكد من التكرار واحذف النسخة المكررة يدوياً إن ثبت أنه بند واحد كُتب مرتين.',
+      'guarantor-duplicate': 'تأكد من التكرار واحذف سجل الضامن المكرر يدوياً إن ثبت أنه الشخص نفسه.',
+      'no-obligations': 'اذكر الالتزامات الشهرية أو أنها لا توجد.', 'obligation-empty': 'اكتب قيمة التزامات العميل أو «لا يوجد».',
+      'obligation-total': 'صحح إجمالي الالتزامات ليتطابق مع مجموع البنود.',
+      'obligation-records': 'وضح الفرق بين التزام العميل ومجموع أقساط سجله.',
+      'sum-total': 'صحح الإجمالي ليتطابق مع مجموع البنود السابقة.',
+      'no-income': 'اذكر الدخل الشهري.', 'no-expenses': 'اذكر المصروفات الشهرية.',
+      'no-net': 'أضف التحليل المالي الدقيق وصافي الدخل.',
+      'net-math': 'صحح صافي الدخل ليتطابق مع الدخل ناقص المصروفات.',
+      'net-over-gross': 'راجع صافي الدخل الأكبر من إجمالي الدخل أو المبيعات.',
+      'daily-monthly': 'راجع تناسب المبيعات اليومية مع المبيعات الشهرية.',
+      'capacity': 'راجع الأرقام؛ الالتزامات مع القسط المقترح تتجاوز صافي الدخل.',
+      'plan-installment': 'راجع القسط غير المتناسب مع أصل المبلغ.',
+      'plan-short': 'راجع إجمالي الأقساط الأقل من أصل المبلغ.',
+      'plan-high': 'راجع إجمالي الأقساط المرتفع جداً مقارنة بالمبلغ.',
+      'address': 'اذكر عنوان النشاط التفصيلي.', 'inspection': 'صف معاينة النشاط وما تمت مشاهدته أثناء الزيارة.',
+      'tenure': 'اذكر مدة عمل العميل في النشاط.', 'premises': 'اذكر حيازة مقر النشاط: ملك أم إيجاراً ولمن.',
+      'stock': 'صف المخزون أو الأصول وقيمتها التقريبية.', 'traffic': 'صف حركة البيع أثناء الزيارة.',
+      'activity-mismatch': 'وحد وصف النشاط بين البيانات الأساسية والزيارة.',
+      'documents': 'اذكر المستندات المقدمة والمطلوبة.', 'relationship': 'اذكر نتيجة فحص صلة القرابة.',
+      'relationship-empty': 'اذكر نتيجة فحص صلة القرابة بدل ترك القسم فارغاً.',
+      'field-inquiry': 'وضح مصادر الاستعلام الميداني.', 'no-final': 'اكتب التقييم النهائي والتوصية.',
+      'stretched': 'صحح الحروف المكررة في الكلمة.', 'punct': 'صحح علامات الترقيم المكررة في السطر.',
+      'parens': 'أكمل الأقواس الناقصة في السطر.', 'long': 'قسم النص الطويل إلى نقاط أو جمل أقصر.',
+      'blank-lines': 'قلل الأسطر الفارغة المتتالية.', 'placeholder': 'استكمل الجزء الناقص بدلاً من الرمز المكتوب.',
+      'empty-label': 'اكتب قيمة الحقل بدل تركه فارغاً.',
+      'doc-review-large-financing': 'اذكر مراجعة السجل التجاري أو البطاقة الضريبية للنشاط.',
+      'seasonal-livestock-count': 'وضح عدد رؤوس الماشية التي تمت معاينتها.',
+      'seasonal-agricultural-holding': 'اذكر مساحة الحيازة الزراعية بالفدان والقيراط والسهم.',
+      'relationship-format': 'راجع صلة القرابة وأضف الصيغة المقترحة إلى التقرير المعدل إن كانت صحيحة، أو عدّلها أولاً.'
     };
     var INSERT_AFTER = { 'doc-review-large-financing': 1, 'seasonal-agricultural-holding': 1, 'delay': 1, 'renewal-history': 1 };
     function enrichFinding(f) {
       var lineObj = f.line ? lines[f.line - 1] : null;
       var rawLine = lineObj ? lineObj.raw.trim() : '';
-      var found = f.excerpt || (f.section ? 'غير مذكور في قسم «' + f.section + '»' : 'غير مذكور في التقرير');
-      var wanted = WANTED[f.rule] || '';
-      var suggestion = SUGGESTIONS[f.rule] || '';
-      if (/^credit-empty-/.test(f.rule)) suggestion = 'السجل الائتماني: [ذكر السجلات أو: لا يوجد سجل ائتماني]';
+      var found = f.excerpt || '';
+      var wanted = WANTED[f.rule] || (/^credit-empty-/.test(f.rule) ? 'اذكر السجل الائتماني أو اذكر أنه لا يوجد سجل.' : '');
+      var suggestion = '';
       var mode = 'none', findText = rawLine;
       if (f.rule === 'duplicate-record' || f.rule === 'duplicate-entry' || f.rule === 'guarantor-duplicate') {
         found = f.explanation; mode = 'none';
       } else if (f.rule === 'relationship-format') {
-        mode = 'none';
-      } else if (f.rule === 'typo') {
-        var bad = f.title.replace('خطأ إملائي: ', ''), fixM = f.explanation.match(/المقترح: (.+)\.$/);
-        var fix = fixM ? fixM[1] : '';
-        wanted = 'تصحيح «' + bad + '» إلى «' + fix + '».';
-        suggestion = fix && rawLine ? rawLine.split(bad).join(fix) : '';
-        mode = rawLine ? 'replace' : 'none';
-      } else if (f.rule === 'dup-word') {
-        var word = f.title.replace('كلمة مكررة: ', '');
-        wanted = 'حذف تكرار الكلمة «' + word + '».';
-        if (word && rawLine) {
-          var esc = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          suggestion = rawLine.replace(new RegExp('(' + esc + ')\\s+\\1', 'g'), '$1');
-        }
-        mode = rawLine ? 'replace' : 'none';
-      } else if (f.rule === 'empty-label') {
-        suggestion = rawLine && /:$/.test(rawLine) ? rawLine + ' [القيمة]' : rawLine;
-        mode = rawLine ? 'replace' : 'none';
+        suggestion = relationshipsText || '';
+        var head = null;
+        for (var hi = 0; hi < lines.length; hi++) { if (lines[hi].heading && lines[hi].section === 'relationship') { head = lines[hi]; break; } }
+        if (head) { mode = 'insert-after'; findText = head.raw.trim(); }
+      } else if (f.rule === 'spelling') {
+        var parts = (f.corrections || []).map(function (c) { return c.from + ' ← ' + c.to; });
+        (f.dedupeWords || []).forEach(function (w) { parts.push('تكرار «' + w + '»'); });
+        if (f.normalizeDigits) parts.push('توحيد شكل الأرقام');
+        wanted = 'صحح الأخطاء الإملائية: ' + parts.join('، ') + '.';
+        mode = 'spelling';
       } else if (f.rule === 'seasonal-livestock-count') {
         mode = rawLine && /(معاين|فحص|زيار|مواشي|ماشيه)/.test(lineObj.c) ? 'replace' : (rawLine ? 'insert-after' : 'none');
       } else if (INSERT_AFTER[f.rule]) {
@@ -879,10 +893,7 @@
         }
         if (anchor) { mode = 'insert-after'; findText = anchor.raw.trim(); }
       }
-      if (!wanted) {
-        wanted = (f.explanation && f.explanation.length <= 140 && f.explanation.indexOf('\n') === -1)
-          ? f.explanation : 'استكمال أو تصحيح البيان الموضح في الملاحظة.';
-      }
+      if (!wanted) wanted = 'استكمال أو تصحيح البيان الموضح في الملاحظة.';
       f.found = found;
       f.wanted = wanted;
       f.suggestion = suggestion;
@@ -901,20 +912,33 @@
     // Common dropped hamza / taa marbuta; reported once as a single optional note.
     var soft = { 'اداره': 'إدارة', 'الاداره': 'الإدارة', 'الحاله': 'الحالة', 'الشركه': 'الشركة', 'الزياره': 'الزيارة', 'نتيجه': 'نتيجة', 'اجمالي': 'إجمالي', 'الشهريه': 'الشهرية', 'اسماء': 'أسماء', 'القرابه': 'القرابة', 'زياره': 'زيارة', 'اقساط': 'أقساط' };
     var L = '\u0621-\u065F';
-    var softFound = [], softLine = null;
     var arabicDigits = null, latinDigits = null;
+    // All safe spelling/writing corrections are collected and applied together as one
+    // "الأخطاء الإملائية" finding instead of one finding per word. Uncertain factual
+    // numbers are never included here, so they can never be guessed automatically.
+    var corrections = {}, correctionOrder = [], dedupeWords = {}, firstSpellingLine = null;
+    function noteCorrection(from, to, line) {
+      if (!from || !to || from === to) return;
+      if (!corrections.hasOwnProperty(from)) { corrections[from] = to; correctionOrder.push(from); }
+      if (!firstSpellingLine) firstSpellingLine = line;
+    }
+    function noteDedupe(word, line) {
+      if (!word) return;
+      dedupeWords[word] = 1;
+      if (!firstSpellingLine) firstSpellingLine = line;
+    }
 
     lines.forEach(function (l) {
       var raw = l.raw;
       Object.keys(typos).forEach(function (w) {
-        if (new RegExp('(^|[^' + L + '])' + w + '($|[^' + L + '])').test(raw)) add('typo', 'optional', 'language', 'خطأ إملائي: ' + w, 'المقترح: ' + typos[w] + '.', l);
+        if (new RegExp('(^|[^' + L + '])' + w + '($|[^' + L + '])').test(raw)) noteCorrection(w, typos[w], l);
       });
       (raw.match(/[\u0621-\u065F]+/g) || []).forEach(function (w) {
         var bare = w.replace(/^و/, '');
-        if (soft.hasOwnProperty(bare) && softFound.indexOf(bare) < 0) { softFound.push(bare); softLine = softLine || l; }
+        if (soft.hasOwnProperty(bare)) noteCorrection(bare, soft[bare], l);
       });
       var dup = raw.match(new RegExp('(^|\\s)([' + L + ']{2,})[ \\t]+\\2(?=$|[\\s،.,])'));
-      if (dup) add('dup-word', 'optional', 'language', 'كلمة مكررة: ' + dup[2], 'تكررت الكلمة مرتين متتاليتين.', l);
+      if (dup) noteDedupe(dup[2], l);
       if (/([\u0621-\u064A])\1{3,}/.test(raw)) add('stretched', 'optional', 'language', 'حروف مكررة', 'يوجد حرف مكرر أكثر من اللازم.', l);
       if (/([،,؛:!؟?])\1+|(^|[^.])\.\.($|[^.])/.test(raw)) add('punct', 'optional', 'language', 'علامات ترقيم مكررة', 'راجع علامات الترقيم في السطر.', l);
       if ((raw.match(/\(/g) || []).length !== (raw.match(/\)/g) || []).length) add('parens', 'optional', 'language', 'أقواس غير مكتملة', 'عدد أقواس الفتح لا يساوي أقواس الإغلاق.', l);
@@ -926,10 +950,17 @@
       if (/[٠-٩]/.test(raw)) arabicDigits = arabicDigits || l;
       if (/\d/.test(raw)) latinDigits = latinDigits || l;
     });
-    if (softFound.length) {
-      add('hamza', 'optional', 'language', 'همزات وتاء مربوطة', softFound.map(function (w) { return w + ' ← ' + soft[w]; }).join('، ') + '.', softLine);
+    var corrList = correctionOrder.map(function (w) { return { from: w, to: corrections[w] }; });
+    var dedupes = Object.keys(dedupeWords);
+    var digitsFix = !!(arabicDigits && latinDigits);
+    if (corrList.length || dedupes.length || digitsFix) {
+      var parts = corrList.map(function (c) { return c.from + ' ← ' + c.to; });
+      dedupes.forEach(function (w) { parts.push('تكرار «' + w + '»'); });
+      if (digitsFix) parts.push('توحيد شكل الأرقام');
+      var sf = add('spelling', 'optional', 'language', 'الأخطاء الإملائية',
+        'صحح الأخطاء الإملائية: ' + parts.join('، ') + '.', firstSpellingLine || arabicDigits);
+      if (sf) { sf.corrections = corrList; sf.dedupeWords = dedupes; sf.normalizeDigits = digitsFix; }
     }
-    if (arabicDigits && latinDigits) add('mixed-digits', 'optional', 'language', 'خلط بين الأرقام العربية والإنجليزية', 'يفضل توحيد شكل الأرقام في التقرير.', arabicDigits);
     var blank = 0;
     for (var i = 0; i < lines.length; i++) {
       blank = lines[i].n ? 0 : blank + 1;

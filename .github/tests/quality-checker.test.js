@@ -68,14 +68,14 @@ test('delays, contradictions, dates, language', () => {
   has(late + '\nالعميل منتظم في السداد', 'delay-contradiction');
   has(GOOD.replace('20/12/2026', '31/02/2026'), 'visit-date-invalid');
   has(GOOD.replace('20/12/2026', '20/12/2027'), 'visit-date-future');
-  has(GOOD + '\nالمحل في في السوق', 'dup-word');
-  has(GOOD + '\nلاكن الحركة ضعيفة', 'typo');
+  has(GOOD + '\nالمحل في في السوق', 'spelling');
+  has(GOOD + '\nلاكن الحركة ضعيفة', 'spelling');
 });
 
 test('different structures are accepted and ids survive edits elsewhere', () => {
   hasNot('العميل/ محمد احمد علي\nفرع ببا\nتمت زيارة العميل يوم 3/12/2026', 'client-name');
-  const a = run(GOOD + '\nالمحل في في السوق').find((f) => f.rule === 'dup-word');
-  const b = run('سطر جديد\n' + GOOD + '\nالمحل في في السوق').find((f) => f.rule === 'dup-word');
+  const a = run(GOOD + '\nالمحل في في السوق').find((f) => f.rule === 'spelling');
+  const b = run('سطر جديد\n' + GOOD + '\nالمحل في في السوق').find((f) => f.rule === 'spelling');
   assert.strictEqual(a.id, b.id);
 });
 
@@ -181,16 +181,17 @@ test('credit-policy checks: document review for large financing and seasonal det
   has(fin('250,000', 'المطلوب : سجل تجاري وبطاقة ضريبية'), 'doc-review-large-financing');
   has(fin('250,000', 'تم تقديم سجل تجاري'), 'doc-review-large-financing');
   const big = run(fin('250,000')).find((f) => f.rule === 'doc-review-large-financing');
-  assert.ok(big.explanation.includes('الموجود:') && big.explanation.includes('المطلوب:') && big.explanation.includes('التعديل المقترح:'));
+  assert.ok(!big.explanation.includes('الموجود:') && !big.wanted.includes('غير مذكور في قسم'));
+  assert.strictEqual(big.wanted, 'اذكر مراجعة السجل التجاري أو البطاقة الضريبية للنشاط.');
   assert.strictEqual(big.applyMode, 'insert-after');
-  assert.ok(big.suggestion.includes('مراجعة'));
+  assert.strictEqual(big.suggestion, '');
 
   has('تمويل موسمي لتربية المواشي\nتم فحص نشاط المواشي.', 'seasonal-livestock-count');
   hasNot('تمويل موسمي لتربية المواشي\nتم معاينة 150 رأس ماشية بالنشاط.', 'seasonal-livestock-count');
   hasNot('تمويل نشاط تجاري\nتم فحص النشاط.', 'seasonal-livestock-count');
   const stock = run('تمويل موسمي لتربية المواشي\nتم فحص نشاط المواشي.').find((f) => f.rule === 'seasonal-livestock-count');
-  assert.ok(stock.suggestion.includes('[عدد الرؤوس]'));
-  assert.strictEqual(stock.wanted, 'ذكر عدد الرؤوس التي تمت معاينتها.');
+  assert.strictEqual(stock.suggestion, '');
+  assert.strictEqual(stock.wanted, 'وضح عدد رؤوس الماشية التي تمت معاينتها.');
 
   has('قرض موسمي للمحاصيل الزراعية\nتم فحص الأرض الزراعية.', 'seasonal-agricultural-holding');
   hasNot('قرض موسمي للمحاصيل الزراعية\nمساحة الحيازة 5 فدان و12 قيراط و3 سهم.', 'seasonal-agricultural-holding');
@@ -206,11 +207,12 @@ test('every finding carries concise actionable fields and the direct-manager lab
     assert.strictEqual(typeof f.found, 'string', f.rule);
     assert.strictEqual(typeof f.wanted, 'string', f.rule);
     assert.strictEqual(typeof f.suggestion, 'string', f.rule);
-    assert.ok(['replace', 'insert-after', 'none'].includes(f.applyMode), f.rule);
+    assert.ok(['replace', 'insert-after', 'none', 'spelling'].includes(f.applyMode), f.rule);
   }
-  const dup = run('المحل في في السوق').find((f) => f.rule === 'dup-word');
-  assert.strictEqual(dup.suggestion, 'المحل في السوق');
-  assert.strictEqual(dup.applyMode, 'replace');
+  const dup = run('المحل في في السوق').find((f) => f.rule === 'spelling');
+  assert.strictEqual(dup.suggestion, '');
+  assert.strictEqual(dup.applyMode, 'spelling');
+  assert.ok(dup.dedupeWords.includes('في'));
   assert.strictEqual(dup.findText, 'المحل في في السوق');
   const traffic = run('تمت زيارة المحل.').find((f) => f.rule === 'traffic');
   assert.ok(traffic.explanation.includes('المدير المباشر'));
@@ -226,7 +228,10 @@ test('both interfaces expose selectable, editable, applyable findings without au
     assert.ok(src.includes('الانتقال إلى موضع الملاحظة'), 'goto action');
     assert.ok(src.includes('تطبيق التعديل'), 'apply action');
     assert.ok(src.includes('التعديل المقترح'), 'editable suggestion');
-    assert.ok(src.includes('الموجود:') && src.includes('المطلوب:'), 'concise structure');
+    assert.ok(!src.includes('الموجود'), 'no found/existing-text row in the UI');
+    assert.ok(src.includes('المطلوب:'), 'required-correction instruction');
+    assert.ok(src.includes('تم إضافة التعديل في التقرير المعدل'), 'immediate-update confirmation');
+    assert.ok(src.includes('الأخطاء الإملائية'), 'combined spelling action');
   }
   assert.ok(main.includes('نسخ التقرير المعدل') && main.includes('id="reportQualityModified"'));
   assert.ok(main.includes('function copyModifiedReport()'));
@@ -235,6 +240,56 @@ test('both interfaces expose selectable, editable, applyable findings without au
   // Applying is only wired to explicit button handlers, never to the initial check render.
   assert.ok(/addEventListener\('click'/.test(app));
   assert.ok(main.includes("applyBtn.addEventListener('click'"));
+});
+
+test('required corrections are short actionable instructions and suggestions start empty', () => {
+  const found = run('تم زيارة العميل.');
+  const byRule = Object.fromEntries(found.map((f) => [f.rule, f]));
+  assert.strictEqual(byRule['no-income'].wanted, 'اذكر الدخل الشهري.');
+  assert.strictEqual(byRule['no-expenses'].wanted, 'اذكر المصروفات الشهرية.');
+  assert.strictEqual(byRule['field-inquiry'].wanted, 'وضح مصادر الاستعلام الميداني.');
+  assert.strictEqual(byRule['no-net'].wanted, 'أضف التحليل المالي الدقيق وصافي الدخل.');
+  for (const f of found) {
+    assert.ok(f.wanted && f.wanted.length <= 110, f.rule + ' wanted too long: ' + f.wanted);
+    assert.ok(!f.wanted.includes('غير مذكور في قسم'), f.rule);
+    assert.strictEqual(f.suggestion, '', f.rule + ' suggestion must start empty');
+  }
+});
+
+test('all spelling errors combine into one safe correction finding', () => {
+  const text = 'لاكن اداره السوق تعمل في في نشاط الزياره\nقسط شهرى : 700';
+  const out = run(text);
+  const spelling = out.filter((f) => f.rule === 'spelling');
+  assert.strictEqual(spelling.length, 1);
+  assert.strictEqual(spelling[0].title, 'الأخطاء الإملائية');
+  assert.strictEqual(spelling[0].suggestion, '');
+  assert.strictEqual(spelling[0].applyMode, 'spelling');
+  assert.deepStrictEqual(spelling[0].corrections, [
+    { from: 'لاكن', to: 'لكن' }, { from: 'اداره', to: 'إدارة' }, { from: 'الزياره', to: 'الزيارة' },
+  ]);
+  assert.deepStrictEqual(spelling[0].dedupeWords, ['في']);
+  for (const r of ['typo', 'hamza', 'dup-word', 'mixed-digits']) hasNot(text, r);
+  // No factual/numerical value is ever part of an automatic spelling correction.
+  assert.ok(spelling[0].corrections.every((c) => !/\d/.test(c.from + c.to)));
+  assert.ok(run(GOOD.replace('قسط شهرى : 7,000', 'قسط شهرى : 700')).some((f) => f.rule === 'plan-short'), 'short-plan amount stays a manual finding');
+});
+
+test('family relationships name whose relative each person is', () => {
+  const rel = [
+    'نتيجة الفحص ( صلة القرابة ) :',
+    'شقيق الضامن ويدعى / سامي محمود علي - وهو ضامن لدينا في تمويل فعال باسم / محمد ناصر محمد على - نشاط / مشغل ملابس - مبلغ / 49,000 - كود العميل / 336683',
+    'والدة العميل وتدعى / فاطمة محمد حسن - وهي عميلة لدينا باسم / فاطمة محمد حسن - مبلغ / 75,000',
+  ].join('\n');
+  const out = Checker.analyze(rel, { today });
+  assert.strictEqual(out.relationships[0].relation, 'شقيق الضامن');
+  assert.strictEqual(out.relationships[0].name, 'سامي محمود علي');
+  assert.strictEqual(out.relationships[0].financedCustomerName, 'محمد ناصر محمد على');
+  assert.strictEqual(out.relationships[1].relation, 'والدة العميل');
+  assert.ok(out.relationshipsText.includes('1. شقيق الضامن ويدعى / سامي محمود علي'));
+  assert.ok(out.relationshipsText.includes('2. والدة العميل وتدعى / فاطمة محمد حسن'));
+  const f = out.findings.find((x) => x.rule === 'relationship-format');
+  assert.ok(f.suggestion.includes('شقيق الضامن ويدعى / سامي محمود علي'), 'reformulation prefilled for accept/edit');
+  assert.strictEqual(f.applyMode, 'insert-after');
 });
 
 test('hostile and large input finishes quickly; no network or storage in the feature', () => {

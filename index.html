@@ -220,6 +220,7 @@ input::placeholder,textarea::placeholder{color:var(--c-text-hint);font-size:13px
 .quality-excerpt{font-size:12.5px;background:#F7F8FA;border-radius:6px;padding:4px 8px;margin-top:5px;overflow-wrap:anywhere}
 .quality-note{font-size:12.5px;color:#67728A;border-top:1px solid rgba(28,42,58,.09);margin-top:14px;padding-top:10px}
 .quality-hint{font-size:12.5px;color:#67728A;margin-bottom:10px}
+.quality-status{font-weight:700;color:var(--c-success);margin-bottom:10px;min-height:22px}
 .quality-actions{display:flex;gap:9px;flex-wrap:wrap;margin:10px 0}
 .quality-btn{background:#fff;color:var(--c-text-muted);border:1.5px solid var(--c-border-strong);border-radius:9px;padding:8px 14px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:var(--font-ar);display:inline-flex;align-items:center;justify-content:center;transition:all .2s var(--ease)}
 .quality-btn:hover{background:var(--c-bg);border-color:var(--c-primary-mid);color:var(--c-primary)}
@@ -530,6 +531,7 @@ textarea.quality-suggestion{min-height:56px;padding:8px 10px;font-size:13px;line
         <p class="quality-hint">حدد الملاحظات المطلوب تصحيحها وعدّل «التعديل المقترح» إن لزم ثم اختر «تطبيق التعديل» لكل ملاحظة أو «تطبيق الملاحظات المحددة» للكل. «تجاهل» يخفي الملاحظة فقط دون تغيير أي نص. الأصلي لا يتغيّر أبداً، ونسخه يبقى بزر «نسخ التقرير كاملاً» أعلاه.</p>
         <div class="quality-actions"><button type="button" class="quality-btn" onclick="applySelectedQualityFindings()">تطبيق الملاحظات المحددة</button></div>
         <div id="reportQualityVerdict" class="quality-verdict"></div>
+        <div id="reportQualityStatus" class="quality-status" role="status"></div>
         <div id="reportQualityFindings"></div>
         <div id="reportQualityModifiedWrap" class="hidden">
           <h4>التقرير المعدل</h4>
@@ -1813,9 +1815,6 @@ function renderQualityFindings() {
     box.appendChild(p);
     const structured = document.createElement('div');
     structured.className = 'quality-structured';
-    const pFound = document.createElement('p');
-    pFound.textContent = 'الموجود: ' + (f.found || f.excerpt || '—');
-    structured.appendChild(pFound);
     const pWant = document.createElement('p');
     pWant.textContent = 'المطلوب: ' + (f.wanted || '—');
     structured.appendChild(pWant);
@@ -1857,7 +1856,7 @@ function renderQualityFindings() {
     const applyBtn = document.createElement('button');
     applyBtn.type = 'button';
     applyBtn.className = 'quality-btn apply';
-    applyBtn.textContent = 'تطبيق التعديل';
+    applyBtn.textContent = f.applyMode === 'spelling' ? 'تطبيق تصحيح الأخطاء الإملائية' : 'تطبيق التعديل';
     applyBtn.addEventListener('click', () => applyQualityFinding(f, ta.value));
     actions.appendChild(applyBtn);
     const dismissBtn = document.createElement('button');
@@ -1874,9 +1873,38 @@ function renderQualityFindings() {
     listEl.appendChild(box);
   });
 }
+function qualityEscapeRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+function applySpellingTextQuality(f, text) {
+  let out = text;
+  (f.corrections || []).forEach(c => {
+    [[c.from, c.to], ['و' + c.from, 'و' + c.to]].forEach(pr => {
+      out = out.replace(new RegExp('(^|[^\\u0621-\\u065F])' + qualityEscapeRe(pr[0]) + '(?=$|[^\\u0621-\\u065F])', 'g'), '$1' + pr[1]);
+    });
+  });
+  (f.dedupeWords || []).forEach(word => {
+    out = out.replace(new RegExp('(^|\\s)(' + qualityEscapeRe(word) + ')\\s+\\2(?=$|[\\s،.,])', 'g'), '$1$2');
+  });
+  if (f.normalizeDigits) {
+    out = out.replace(/[٠-٩]/g, ch => String(ch.charCodeAt(0) - 0x0660))
+             .replace(/[۰-۹]/g, ch => String(ch.charCodeAt(0) - 0x06F0));
+  }
+  return out;
+}
+function confirmQualityApplied() {
+  const status = document.getElementById('reportQualityStatus');
+  if (status) status.textContent = 'تم إضافة التعديل في التقرير المعدل';
+  showToast('تم إضافة التعديل في التقرير المعدل');
+}
 function applyQualityFinding(f, replacement, skipRender) {
   const ta = document.getElementById('reportQualityModified');
   if (ta) qualityModifiedText = ta.value;
+  if (f.applyMode === 'spelling') {
+    qualityModifiedText = applySpellingTextQuality(f, qualityModifiedText || '');
+    delete qualitySelected[f.id];
+    if (ta) ta.value = qualityModifiedText;
+    if (!skipRender) { renderQualityFindings(); confirmQualityApplied(); }
+    return true;
+  }
   replacement = String(replacement || '').trim();
   if (!replacement) { showToast('اكتب التعديل المقترح أولاً'); return false; }
   if (f.applyMode !== 'replace' && f.applyMode !== 'insert-after') {
@@ -1895,7 +1923,7 @@ function applyQualityFinding(f, replacement, skipRender) {
   }
   delete qualitySelected[f.id];
   if (ta) ta.value = qualityModifiedText;
-  if (!skipRender) { renderQualityFindings(); showToast('تم تطبيق التعديل ✓'); }
+  if (!skipRender) { renderQualityFindings(); confirmQualityApplied(); }
   return true;
 }
 function applySelectedQualityFindings() {
@@ -1909,7 +1937,7 @@ function applySelectedQualityFindings() {
   let applied = 0;
   list.forEach(f => { if (applyQualityFinding(f, edits[f.id], true)) applied++; });
   renderQualityFindings();
-  showToast(applied ? 'تم تطبيق ' + applied + ' تعديل ✓' : 'تعذر تطبيق التعديلات المحددة');
+  if (applied) confirmQualityApplied(); else showToast('تعذر تطبيق التعديلات المحددة');
 }
 function goToQualityFinding(f) {
   const wrap = document.getElementById('reportQualityModifiedWrap');

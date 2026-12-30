@@ -70,8 +70,41 @@
     selectInEdited(idx, idx + (f.findText || f.excerpt).length);
   }
 
+  function escapeRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+  // Applies every safe spelling correction of one combined finding in a single action.
+  // Factual numbers are never guessed; digit-script normalization keeps the same values.
+  function applySpellingText(f, text) {
+    var out = text;
+    (f.corrections || []).forEach(function (c) {
+      [[c.from, c.to], ['و' + c.from, 'و' + c.to]].forEach(function (pr) {
+        out = out.replace(new RegExp('(^|[^\\u0621-\\u065F])' + escapeRe(pr[0]) + '(?=$|[^\\u0621-\\u065F])', 'g'), '$1' + pr[1]);
+      });
+    });
+    (f.dedupeWords || []).forEach(function (word) {
+      out = out.replace(new RegExp('(^|\\s)(' + escapeRe(word) + ')\\s+\\2(?=$|[\\s،.,])', 'g'), '$1$2');
+    });
+    if (f.normalizeDigits) {
+      out = out.replace(/[٠-٩]/g, function (ch) { return String(ch.charCodeAt(0) - 0x0660); })
+               .replace(/[۰-۹]/g, function (ch) { return String(ch.charCodeAt(0) - 0x06F0); });
+    }
+    return out;
+  }
+
+  function confirmApplied() {
+    var status = $('applyStatus');
+    if (status) status.textContent = 'تم إضافة التعديل في التقرير المعدل';
+    toast('تم إضافة التعديل في التقرير المعدل');
+  }
+
   // Applies one explicitly confirmed correction to the edited copy only; the original never changes.
   function applyFinding(f, replacement, skipInspect) {
+    if (f.applyMode === 'spelling') {
+      edited.value = applySpellingText(f, edited.value);
+      delete selected[f.id];
+      if (!skipInspect) { inspect(); confirmApplied(); }
+      return true;
+    }
     replacement = String(replacement || '').trim();
     if (!replacement) { toast('اكتب التعديل المقترح أولاً'); return false; }
     if (f.applyMode !== 'replace' && f.applyMode !== 'insert-after') {
@@ -90,7 +123,7 @@
     }
     delete selected[f.id];
     if (!skipInspect) inspect();
-    if (!skipInspect) toast('تم تطبيق التعديل ✓');
+    if (!skipInspect) confirmApplied();
     return true;
   }
 
@@ -106,7 +139,7 @@
     var applied = 0;
     list.forEach(function (f) { if (applyFinding(f, edits[f.id], true)) applied++; });
     inspect();
-    toast(applied ? 'تم تطبيق ' + applied + ' تعديل ✓' : 'تعذر تطبيق التعديلات المحددة');
+    if (applied) confirmApplied(); else toast('تعذر تطبيق التعديلات المحددة');
   }
 
   function card(f, isDismissed) {
@@ -117,7 +150,6 @@
     var suggestionTa = null;
     if (!isDismissed) {
       var structured = el('div', 'structured');
-      structured.appendChild(el('p', '', 'الموجود: ' + (f.found || f.excerpt || '—')));
       structured.appendChild(el('p', '', 'المطلوب: ' + (f.wanted || '—')));
       box.appendChild(structured);
 
@@ -147,7 +179,7 @@
     var actions = el('div', 'actions');
     if (f.line || f.findText) actions.appendChild(button('الانتقال إلى موضع الملاحظة', function () { goToFinding(f); }));
     if (!isDismissed) {
-      actions.appendChild(button('تطبيق التعديل', function () { applyFinding(f, suggestionTa.value); }));
+      actions.appendChild(button(f.applyMode === 'spelling' ? 'تطبيق تصحيح الأخطاء الإملائية' : 'تطبيق التعديل', function () { applyFinding(f, suggestionTa.value); }));
     }
     actions.appendChild(button(isDismissed ? 'استرجاع' : 'تجاهل', function () {
       if (isDismissed) delete dismissed[f.id]; else dismissed[f.id] = true;
