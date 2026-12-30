@@ -1,0 +1,170 @@
+/* واجهة فاحص الجودة. Everything stays in memory: no storage, no network. */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var original = $('original'), edited = $('edited');
+  var dismissed = {}, findings = [], checkedOriginal = null, timer = null, toastTimer = null;
+  var GROUPS = [['critical', 'معلومات حرجة ناقصة'], ['important', 'ملاحظات مهمة'], ['optional', 'تحسينات اختيارية']];
+
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2200);
+  }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text; // textContent only: report text is never parsed as HTML
+    return n;
+  }
+
+  function button(label, onClick) {
+    var b = el('button', 'small', label);
+    b.type = 'button';
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function goToLine(no) {
+    var parts = edited.value.split('\n');
+    var start = parts.slice(0, no - 1).join('\n').length + (no > 1 ? 1 : 0);
+    edited.focus();
+    edited.setSelectionRange(start, start + (parts[no - 1] || '').length);
+    var style = getComputedStyle(edited);
+    // Measure the text above the line so wrapped lines are counted.
+    var probe = edited.cloneNode();
+    probe.removeAttribute('id');
+    probe.style.cssText = 'position:absolute;visibility:hidden;height:0;min-height:0;width:' + edited.offsetWidth + 'px';
+    probe.value = parts.slice(0, no - 1).join('\n');
+    document.body.appendChild(probe);
+    edited.scrollTop = no > 1 ? Math.max(0, probe.scrollHeight - parseFloat(style.lineHeight) * 3) : 0;
+    probe.remove();
+    edited.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  function card(f, isDismissed) {
+    var box = el('article', 'item ' + f.severity + (isDismissed ? ' dismissed' : ''));
+    box.appendChild(el('h4', '', f.title));
+    box.appendChild(el('div', 'meta', 'القسم: ' + f.section + (f.line ? ' — سطر ' + f.line : '') + ' • ' + ReportChecker.AREAS[f.area]));
+    box.appendChild(el('p', '', f.explanation));
+    if (f.excerpt) box.appendChild(el('div', 'excerpt', f.excerpt));
+    var actions = el('div', 'actions');
+    if (f.line) actions.appendChild(button('الذهاب للسطر', function () { goToLine(f.line); }));
+    actions.appendChild(button(isDismissed ? 'استرجاع' : 'تجاهل', function () {
+      if (isDismissed) delete dismissed[f.id]; else dismissed[f.id] = true;
+      render();
+    }));
+    box.appendChild(actions);
+    return box;
+  }
+
+  function render() {
+    var active = findings.filter(function (f) { return !dismissed[f.id]; });
+    var gone = findings.filter(function (f) { return dismissed[f.id]; });
+    var count = { critical: 0, important: 0, optional: 0 };
+    var perArea = {};
+    active.forEach(function (f) { count[f.severity]++; perArea[f.area] = (perArea[f.area] || 0) + 1; });
+
+    var v = $('verdict');
+    var level = count.critical ? 'critical' : count.important ? 'important' : 'good';
+    v.className = 'verdict ' + level;
+    v.textContent = (level === 'critical' ? 'التقرير يحتاج استكمال قبل النسخ' :
+      level === 'important' ? 'التقرير يحتاج مراجعة' : 'لا توجد ملاحظات مؤثرة قائمة') +
+      ' — حرجة: ' + count.critical + ' • مهمة: ' + count.important + ' • اختيارية: ' + count.optional;
+
+    var areas = $('areas');
+    areas.textContent = '';
+    Object.keys(ReportChecker.AREAS).forEach(function (k) {
+      areas.appendChild(el('span', 'chip' + (perArea[k] ? ' has' : ''), ReportChecker.AREAS[k] + (perArea[k] ? ' (' + perArea[k] + ')' : ' ✓')));
+    });
+
+    var list = $('findings');
+    list.textContent = '';
+    GROUPS.forEach(function (g) {
+      var items = active.filter(function (f) { return f.severity === g[0]; });
+      if (!items.length) return;
+      var group = el('div', 'group');
+      group.appendChild(el('h3', '', g[1] + ' (' + items.length + ')'));
+      items.forEach(function (f) { group.appendChild(card(f, false)); });
+      list.appendChild(group);
+    });
+
+    var box = $('dismissed');
+    var wasOpen = box.querySelector('details') && box.querySelector('details').open;
+    box.textContent = '';
+    if (gone.length) {
+      var d = el('details');
+      d.open = !!wasOpen;
+      d.appendChild(el('summary', '', 'الملاحظات المتجاهلة (' + gone.length + ')'));
+      gone.forEach(function (f) { d.appendChild(card(f, true)); });
+      box.appendChild(d);
+    }
+  }
+
+  function inspect() {
+    clearTimeout(timer);
+    findings = ReportChecker.analyze(edited.value).findings;
+    render();
+  }
+
+  function editsPending() {
+    return checkedOriginal !== null && edited.value !== checkedOriginal;
+  }
+
+  $('check').addEventListener('click', function () {
+    if (!original.value.trim()) { toast('الصق التقرير أولاً'); return; }
+    if (original.value !== checkedOriginal) {
+      if (editsPending() && !window.confirm('تغير التقرير الأصلي. سيتم استبدال تعديلاتك بالنص الجديد. هل تريد المتابعة؟')) return;
+      checkedOriginal = original.value;
+      edited.value = original.value;
+      dismissed = {};
+    }
+    $('results').classList.remove('hidden');
+    inspect();
+    $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  edited.addEventListener('input', function () {
+    clearTimeout(timer);
+    timer = setTimeout(inspect, 700);
+  });
+
+  function copy(text) {
+    if (!text) { toast('لا يوجد نص للنسخ'); return; }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;top:-9999px;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+      toast(ok ? 'تم النسخ ✓' : 'تعذر النسخ، يرجى النسخ يدوياً');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('تم النسخ ✓'); }, fallback);
+    } else fallback();
+  }
+
+  $('copyOriginal').addEventListener('click', function () { copy(original.value); });
+  $('copyEdited').addEventListener('click', function () { copy(edited.value); });
+
+  $('clear').addEventListener('click', function () {
+    if (original.value && !window.confirm('مسح التقرير والتعديلات؟')) return;
+    clearTimeout(timer);
+    original.value = edited.value = '';
+    checkedOriginal = null;
+    dismissed = {};
+    findings = [];
+    $('results').classList.add('hidden');
+  });
+
+  // Nothing is saved, so warn before leaving with a report on screen.
+  window.addEventListener('beforeunload', function (e) {
+    if (original.value || editsPending()) { e.preventDefault(); e.returnValue = ''; }
+  });
+})();

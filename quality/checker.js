@@ -1,0 +1,529 @@
+/* فاحص جودة التقرير الائتماني — محرك الفحص.
+   Pure local text analysis: no DOM, no network, no storage.
+   It only reports what it finds; it never edits the report or judges the client. */
+(function (root, factory) {
+  'use strict';
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.ReportChecker = factory();
+})(this, function () {
+  'use strict';
+
+  var SECTIONS = {
+    basic: 'البيانات الأساسية والزيارة',
+    guarantors: 'الضامنون',
+    clientCredit: 'السجل الائتماني للعميل',
+    guarantorCredit: 'السجل الائتماني للضامنين',
+    obligations: 'الالتزامات الشهرية',
+    relationship: 'نتيجة الفحص وصلة القرابة',
+    visit: 'الزيارة الميدانية وتفاصيل النشاط',
+    finance: 'الدخل والمصروفات والقدرة على السداد',
+    docs: 'المستندات والاستعلامات المطلوبة',
+    final: 'التقييم النهائي والتوصيات',
+    general: 'التقرير ككل'
+  };
+
+  var AREAS = {
+    customer: 'بيانات العميل والزيارة',
+    credit: 'التاريخ الائتماني والالتزامات',
+    guarantors: 'الضامنون وسجلاتهم',
+    business: 'معاينة النشاط',
+    finance: 'الدخل والمصروفات والسداد',
+    docs: 'المستندات والاستعلامات',
+    consistency: 'الأرقام والتناسق',
+    language: 'اللغة والوضوح والتنسيق'
+  };
+
+  var ORDINALS = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس'];
+  var NUM_SRC = '\\d{1,3}(?:[,٬.]\\d{3})+(?!\\d)(?:[.٫]\\d+)?|\\d+(?:[.٫]\\d+)?';
+  var DATE_SRC = '\\d{1,4}\\s*[\\/\\-]\\s*\\d{1,2}\\s*[\\/\\-]\\s*\\d{1,4}';
+  var RELATIONS = /(^|[\s(\-–—،\/])(اخ|اخو|اخت|شقيق|شقيقه|زوج|زوجه|زوجته|زوجها|والد|والده|والدته|والدها|اب|ام|ابن|ابنه|ابنته|عم|عمه|خال|خاله|صديق|جار|قريب|قريبه|نسيب|صهر|حما|حماه|شريك|موظف|زميل)(ه|ته|تها)?(?=$|[\s)\-–—،.\/])|صله/;
+
+  function normalize(s) {
+    return String(s)
+      .replace(/[\u064B-\u065F\u0670\u0640\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, '')
+      .replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+      .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/[ \t\u00A0]+/g, ' ')
+      .trim();
+  }
+
+  // Drops list bullets and "1." / "2)" numbering so headings and labels start the line.
+  function clean(n) {
+    return n.replace(/^(?:[•●▪◾*\-–—_=#>|]+\s*|\d{1,2}\s*[.)\-–]\s+|[اأ]?(?:ولا|انيا|الثا|ابعا|امسا|ادسا|ابعا)\s*:\s*)+/, '')
+      .replace(/^(?:اولا|ثانيا|ثالثا|رابعا|خامسا|سادسا|سابعا|ثامنا)\s*[:\-–]?\s*/, '').trim();
+  }
+
+  function parseNumbers(text) {
+    var s = String(text).replace(new RegExp(DATE_SRC, 'g'), ' ');
+    var re = new RegExp('(' + NUM_SRC + ')(\\s*(?:الف|الاف|مليون))?', 'g');
+    var out = [], m;
+    while ((m = re.exec(s))) {
+      var raw = m[1];
+      var grouped = /^\d{1,3}(?:[,٬.]\d{3})+/.test(raw);
+      var v = grouped
+        ? parseFloat(raw.replace(/[,٬.](?=\d{3})/g, '').replace('٫', '.'))
+        : parseFloat(raw.replace('٫', '.'));
+      if (m[2]) v *= /مليون/.test(m[2]) ? 1000000 : 1000;
+      out.push(v);
+    }
+    return out;
+  }
+  function firstNumber(s) { var n = parseNumbers(s); return n.length ? n[0] : null; }
+  function fmt(n) { return Number(Math.round(n * 100) / 100).toLocaleString('en-US'); }
+  function differs(a, b) { return Math.abs(a - b) > Math.max(1, Math.abs(b) * 0.005); }
+
+  function parseDate(text) {
+    var m = String(text).match(new RegExp(DATE_SRC));
+    if (!m) return null;
+    var p = m[0].split(/\s*[\/\-]\s*/).map(Number), y, mo, d;
+    if (p[0] > 999) { y = p[0]; mo = p[1]; d = p[2]; } else { d = p[0]; mo = p[1]; y = p[2]; }
+    if (y < 100) y += 2000;
+    var date = new Date(y, mo - 1, d);
+    var valid = date.getFullYear() === y && date.getMonth() === mo - 1 && date.getDate() === d;
+    return { date: valid ? date : null, raw: m[0] };
+  }
+
+  function headingOf(c) {
+    if (!c || c.length > 90) return null;
+    var credit = /(السجل الائتماني|الاي ?سكور|اي ?سكور|i-?score)/i;
+    if (/^(ال)?(ضامن|كفيل)\s*(رقم\s*)?(الاول|الثاني|الثالث|الرابع|الخامس|السادس|\d)\s*:?/.test(c)) return 'guarantorCredit';
+    if (credit.test(c) && /^(ال)?(سجل|اي ?سكور|i-?score)/i.test(c)) return /ضامن|ضمان|كفيل/.test(c) ? 'guarantorCredit' : 'clientCredit';
+    if (/^العميل\s*:?$/.test(c)) return 'clientCredit';
+    if (/^(اسماء |بيانات )?(الضمان|الضامنين|الضامنون|الضمانات|الكفلاء)\s*:?/.test(c)) return 'guarantors';
+    if (/^(التزامات (العميل|الشهريه|الاسره)|الالتزامات)/.test(c)) return 'obligations';
+    if (/^(نتيجه|نتائج)\s+(الفحص|فحص)|^(فحص )?صله القرابه/.test(c)) return 'relationship';
+    if (/^(نتائج الزياره|تفاصيل النشاط|تقرير الزياره الميدانيه\s*:?$|الزياره الميدانيه|فحص النشاط|معاينه النشاط|وصف النشاط)/.test(c)) return 'visit';
+    if (/^(الدخل والمصروفات|التحليل المالي|القدره علي السداد|الدخل\s*:?$|المصروفات\s*:?$|الايرادات\s*:?$)/.test(c)) return 'finance';
+    if (/^(المطلوب|المستندات|الطلبات|الاستعلامات المطلوبه)(?!\s*(مبلغ|:?\s*\d))/.test(c)) return 'docs';
+    if (/^(التقييم النهائي|تقييم العميل|التوصيه|التوصيات|الراي النهائي)/.test(c)) return 'final';
+    if (/^(معلومات العميل|البيانات الاساسيه|بيانات العميل)/.test(c)) return 'basic';
+    return null;
+  }
+
+  function parseLines(text) {
+    var section = 'basic', gIndex = 0;
+    return String(text).replace(/\r\n?/g, '\n').split('\n').map(function (raw, i) {
+      var n = normalize(raw), c = clean(n);
+      var h = headingOf(c);
+      if (h) {
+        section = h;
+        if (h === 'guarantorCredit') {
+          var m = c.match(/(الاول|الثاني|الثالث|الرابع|الخامس|السادس|\d)/);
+          if (m) {
+            var k = ['الاول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس'].indexOf(m[1]);
+            gIndex = k >= 0 ? k + 1 : Number(m[1]);
+          }
+        }
+      }
+      return { no: i + 1, raw: raw, n: n, c: c, section: section, heading: !!h,
+               g: section === 'guarantorCredit' ? gIndex : 0 };
+    });
+  }
+
+  function analyze(text, options) {
+    var today = (options && options.today) || new Date();
+    var lines = parseLines(text);
+    var all = lines.map(function (l) { return l.n; }).join('\n');
+    var findings = [], seen = {};
+
+    function add(rule, severity, area, title, why, line, section) {
+      var excerpt = line ? line.raw.trim().slice(0, 120) : '';
+      // The id ignores line numbers so a dismissed finding stays dismissed after edits elsewhere.
+      var id = rule + '|' + title + '|' + normalize(excerpt);
+      if (seen[id]) return;
+      seen[id] = 1;
+      var key = section || (line ? line.section : 'general');
+      findings.push({ id: id, rule: rule, severity: severity, area: area, title: title, explanation: why,
+        section: SECTIONS[key], line: line ? line.no : null, excerpt: excerpt });
+    }
+    function find(re, list) { return (list || lines).filter(function (l) { return re.test(l.c); }); }
+    function has(re) { return re.test(all); }
+    function inSection(s) { return lines.filter(function (l) { return l.section === s; }); }
+    function valueAfter(line, re) {
+      var m = line.c.match(re);
+      return m ? line.c.slice(m.index + m[0].length).replace(/^\s*[:\/\-–=]+\s*/, '').trim() : '';
+    }
+    // Value of a labelled field, also accepting the value on the following line.
+    function field(re) {
+      var hit = find(re)[0];
+      if (!hit) return null;
+      var v = valueAfter(hit, re);
+      if (!v) {
+        var next = lines[hit.no];
+        if (next && next.c && !next.heading && !/^[^:]{1,40}:/.test(next.c)) v = next.c;
+      }
+      return { line: hit, value: v.replace(/^[:\s\-–]+$/, '') };
+    }
+
+    // ───── Customer and visit information ─────
+    function required(rule, label, re, fallback, severity) {
+      var f = field(re);
+      if (f && f.value) return f;
+      if (!f && fallback && has(fallback)) return null;
+      add(rule, severity, 'customer', f ? label + ' فارغ' : 'لم يتم العثور على ' + label,
+        f ? 'العنوان موجود في التقرير بدون قيمة.' : 'لم يظهر في التقرير ما يدل على ' + label + '. أضفه إن كان مكتوباً بصيغة لم يتعرف عليها الفاحص فتجاهل الملاحظة.',
+        f ? f.line : null, 'basic');
+      return f;
+    }
+    var client = required('client-name', 'اسم العميل', /(اسم العميل|^العميل\s*\/)/, /(السيد|السيده) ?\/ ?\S+ \S+/, 'critical');
+    var visit = required('visit-date', 'تاريخ الزيارة', /(تاريخ الزياره( الميدانيه)?)/, /(تمت? زيار|قمنا بزياره)[^\n]*\d{1,2}\s*[\/\-]\s*\d{1,2}/, 'critical');
+    required('branch', 'الفرع', /^(اسم )?الفرع|^فرع(?=\s*[:\/])/, /(^|\s)فرع \S+/, 'important');
+    required('officer', 'اسم القائم بالزيارة', /(القائم(ه)? بالزياره( من (اداره المخاطر))?|مسئول المخاطر|مسؤول المخاطر|اسم الموظف)/, null, 'critical');
+    var activity = required('activity', 'النشاط', /(النشاط (الاساسي|الرئيسي)|نوع النشاط|^النشاط(?=\s*[:\/]))/, /(يعمل (في|ب)|نشاط العميل)/, 'critical');
+    if (!has(/(عميل جديد|عميل تجديد|تجديد|اول تعامل|اول مره|(حاله|الحاله)( العميل)?\s*:\s*\S)/)) {
+      add('client-status', 'important', 'customer', 'حالة العميل غير محددة', 'لم يُذكر إن كان العميل جديداً أم تجديداً.', null, 'basic');
+    }
+    var renewalLine = find(/(عميل تجديد|الحاله\s*:\s*تجديد)/)[0];
+    if (renewalLine && !has(/(قيمه التجديد|التمويل السابق|القرض السابق|تقييم العمليات|سابقه التعامل|التزامه بالسداد)/)) {
+      add('renewal-history', 'important', 'customer', 'تجديد بدون بيانات التعامل السابق', 'العميل تجديد ولم تُذكر قيمة التجديد أو تقييم العمليات أو سلوك السداد السابق.', renewalLine);
+    }
+
+    var visitDate = null;
+    if (visit && visit.value) {
+      var vd = parseDate(visit.value);
+      if (!vd) add('visit-date-format', 'important', 'customer', 'تاريخ الزيارة غير مقروء', 'اكتب التاريخ بصيغة يوم/شهر/سنة.', visit.line);
+      else if (!vd.date) add('visit-date-invalid', 'important', 'consistency', 'تاريخ الزيارة غير صحيح', 'التاريخ «' + vd.raw + '» غير موجود في التقويم.', visit.line);
+      else {
+        visitDate = vd.date;
+        var end = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+        if (vd.date >= end) add('visit-date-future', 'important', 'consistency', 'تاريخ الزيارة في المستقبل', 'راجع التاريخ المكتوب.', visit.line);
+      }
+    }
+
+    lines.forEach(function (l) {
+      var id = l.c.match(/(الرقم القومي|رقم قومي|بطاقه رقم)\D{0,10}(\d[\d ]{6,20}\d)/);
+      if (id && id[2].replace(/ /g, '').length !== 14) add('national-id', 'important', 'consistency', 'الرقم القومي ليس 14 رقماً', 'عدد الأرقام المكتوبة ' + id[2].replace(/ /g, '').length + '.', l);
+      var ph = l.c.match(/(موبايل|محمول|تليفون|هاتف)\D{0,10}(\d[\d ]{6,18}\d)/);
+      if (ph && /^01/.test(ph[2]) && ph[2].replace(/ /g, '').length !== 11) add('phone', 'important', 'consistency', 'رقم المحمول ليس 11 رقماً', 'راجع رقم الهاتف.', l);
+    });
+
+    // ───── Guarantors ─────
+    var guarantors = [], byName = {};
+    function addGuarantor(rawName, line, ordinal) {
+      var parts = rawName.split(/\s*(?:[\-–—(،]|صله القرابه\s*:?)\s*/);
+      var name = (parts[0] || '').replace(/[:.]+$/, '').trim();
+      if (name.split(' ').length < 2 || /\d|سجل|ائتماني|لا يوجد|صله/.test(name)) return;
+      var rel = RELATIONS.test(rawName.slice(parts[0].length));
+      var g = byName[name];
+      if (g) {
+        g.relation = g.relation || rel;
+        if (g.section === line.section && line.section === 'guarantors' && g.line !== line) {
+          add('guarantor-duplicate', 'important', 'guarantors', 'ضامن مكرر', 'الاسم «' + name + '» مذكور أكثر من مرة في قائمة الضامنين.', line);
+        }
+        if (!g.ordinal) g.ordinal = ordinal;
+        return;
+      }
+      byName[name] = { name: name, relation: rel, line: line, section: line.section, ordinal: ordinal };
+      guarantors.push(byName[name]);
+    }
+    lines.forEach(function (l, i) {
+      var m = l.c.match(/^(?:اسم )?(?:ال)?(?:ضامن|كفيل)(?:\s*(?:الاول|الثاني|الثالث|الرابع|الخامس|\d))?\s*[:\/]\s*(.+)$/);
+      if (m) { addGuarantor(m[1], l, l.g); return; }
+      var numbered = /^\d{1,2}\s*[.)\-]/.test(l.n);
+      if (l.section === 'guarantors' && !l.heading && (numbered || /[\-–—]/.test(l.c))) addGuarantor(l.c, l, 0);
+      else if (l.section === 'guarantorCredit' && numbered && i && lines[i - 1].heading) addGuarantor(l.c, l, l.g);
+    });
+    var saysNoGuarantor = has(/(بدون ضامن|بدون ضمان|لا يوجد ضامن|لا يوجد ضمان)/);
+    if (!guarantors.length && !saysNoGuarantor) {
+      add('no-guarantor', 'important', 'guarantors', 'لم يتم التعرف على أي ضامن', 'إن كان التمويل بضامن فاذكر اسمه وصلته بالعميل، وإن كان بدون ضامن فاذكر ذلك صراحة.', null, 'guarantors');
+    }
+    guarantors.forEach(function (g) {
+      if (!g.relation) add('guarantor-relation', 'important', 'guarantors', 'صلة الضامن غير مذكورة: ' + g.name, 'لم تُكتب صلة هذا الضامن بالعميل.', g.line);
+      if (client && client.value && normalize(client.value).indexOf(g.name) === 0) {
+        add('guarantor-is-client', 'important', 'consistency', 'اسم الضامن مطابق لاسم العميل', 'راجع اسم الضامن «' + g.name + '».', g.line);
+      }
+    });
+
+    // ───── Credit records ─────
+    var records = [], rec = null;
+    var recStart = /^(الشركه|البنك|الجهه|اسم الجهه|اسم البنك|اسم الشركه|جهه التمويل)\s*[:\/]/;
+    lines.forEach(function (l) {
+      if (rec && (l.heading || l.section !== rec.section || l.g !== rec.g)) rec = null;
+      if (recStart.test(l.c)) {
+        rec = { line: l, section: l.section, g: l.g, lines: [] };
+        records.push(rec);
+      }
+      if (rec) rec.lines.push(l);
+    });
+    function recValue(r, re) {
+      for (var i = 0; i < r.lines.length; i++) {
+        var m = r.lines[i].c.match(re);
+        if (m) return { line: r.lines[i], text: r.lines[i].c.slice(m.index + m[0].length) };
+      }
+      return null;
+    }
+    records.forEach(function (r) {
+      var name = valueAfter(r.line, recStart) || 'جهة غير مسماة';
+      var label = name.slice(0, 50);
+      var amount = recValue(r, /(مبلغ (القرض|التمويل)|قيمه (القرض|التمويل)|المبلغ)\s*[:\/]?/);
+      var inst = recValue(r, /(قسط( شهري)?|القسط( الشهري)?)\s*[:\/]?/);
+      var date = recValue(r, /(تاريخ (المنح|القرض|التمويل))\s*[:\/]?/);
+      var delay = recValue(r, /((ايام )?(التاخير|التاخيرات|تاخير)( \(ايام\))?)\s*[:\/]?/);
+      var missing = [];
+      if (!amount || firstNumber(amount.text) === null) missing.push('مبلغ القرض');
+      if (!inst || firstNumber(inst.text) === null) missing.push('القسط الشهري');
+      if (!date) missing.push('تاريخ المنح');
+      if (missing.length) add('record-fields', 'important', 'credit', 'بيانات ناقصة في سجل: ' + label, 'غير مذكور: ' + missing.join('، ') + '.', r.line);
+      if (date) {
+        var d = parseDate(date.text);
+        if (d && !d.date) add('record-date', 'important', 'consistency', 'تاريخ منح غير صحيح', 'التاريخ «' + d.raw + '» غير موجود في التقويم.', date.line);
+        else if (d && d.date > (visitDate || today)) add('record-date-future', 'important', 'consistency', 'تاريخ منح بعد تاريخ الزيارة', 'راجع تاريخ المنح أو تاريخ الزيارة.', date.line);
+      }
+      var a = amount && parseNumbers(amount.text), p = inst && firstNumber(inst.text);
+      r.installment = p || 0;
+      r.isGuarantee = /ضامن|كفيل/.test(r.line.c);
+      if (a && a.length && p) checkPlan(a, p, inst.line);
+      var days = delay && firstNumber(delay.text);
+      r.delayDays = days || 0;
+      if (days > 0) add('delay', 'important', 'credit', 'تأخير ' + fmt(days) + ' يوم في سجل: ' + label, 'تأكد أن سبب التأخير وموقف السداد الحالي موضحان في التقرير.', delay.line);
+    });
+    function checkPlan(amounts, inst, line) {
+      var principal = amounts[0], months = amounts[1];
+      if (principal && inst >= principal && principal > 1000) {
+        add('plan-installment', 'important', 'consistency', 'القسط لا يقل عن أصل المبلغ', 'القسط ' + fmt(inst) + ' والمبلغ ' + fmt(principal) + '.', line);
+      } else if (months >= 3 && months <= 120 && principal > 1000) {
+        var total = inst * months;
+        if (total < principal * 0.99) add('plan-short', 'important', 'consistency', 'إجمالي الأقساط أقل من أصل المبلغ', fmt(inst) + ' × ' + fmt(months) + ' = ' + fmt(total) + ' وهو أقل من ' + fmt(principal) + '.', line);
+        else if (total > principal * (1 + 0.6 * months / 12 + 0.1)) add('plan-high', 'important', 'consistency', 'إجمالي الأقساط مرتفع جداً مقارنة بالمبلغ', fmt(inst) + ' × ' + fmt(months) + ' = ' + fmt(total) + ' مقابل أصل ' + fmt(principal) + '. قد يكون خطأ كتابة.', line);
+      }
+    }
+    // One-line plans such as "49,000 / 12 — قسط 4,083".
+    lines.forEach(function (l) {
+      var m = l.c.match(new RegExp('(' + NUM_SRC + ')\\s*(?:جنيه|ج)?\\s*[\\/\\\\]\\s*(\\d{1,3})(?![\\d\\/\\-])[^\\d]*?قسط[^\\d]*(' + NUM_SRC + ')'));
+      if (m) checkPlan([firstNumber(m[1]), Number(m[2])], firstNumber(m[3]), l);
+    });
+
+    var noRecord = /(لا يوجد|لا توجد|بدون|ليس (له|لها|لديه))[^\n]{0,15}(سجل|سجلات|تعاملات) ?(ائتماني|ائتمانيه|سابقه)?|لا يوجد (اي ?سكور|i-?score)/i;
+    var creditMentioned = records.length || inSection('clientCredit').length || has(noRecord) || has(/(اي ?سكور|i-?score|السجل الائتماني)/i);
+    if (!creditMentioned) add('no-credit-history', 'critical', 'credit', 'التاريخ الائتماني للعميل غير مذكور', 'أضف سجلات العميل الائتمانية أو اذكر صراحة أنه لا يوجد سجل.', null, 'clientCredit');
+
+    function creditBlock(list, who, who_key) {
+      if (!list.length) return;
+      var head = list[0];
+      var recs = list.filter(function (l) { return recStart.test(l.c); });
+      var none = list.filter(function (l) { return noRecord.test(l.c); });
+      var placeholder = list.filter(function (l) { return /لم يتم ادخال سجلات/.test(l.c); });
+      if (recs.length && none.length) add('record-contradiction', 'important', 'consistency', 'تعارض في السجل الائتماني ' + who, 'كُتب «لا يوجد سجل» مع وجود سجلات في نفس الجزء.', none[0]);
+      var body = list.filter(function (l) { return !l.heading && l.c; });
+      // Free-form records have no "الشركة:" label; figures or prose still count as content.
+      var described = body.some(function (l) { return /(قرض|تمويل|قسط|بنك|شركه|سداد)/.test(l.c); });
+      if (placeholder.length || (!recs.length && !none.length && !described)) {
+        add('credit-empty-' + who_key, 'critical', who_key === 'client' ? 'credit' : 'guarantors', 'السجل الائتماني ' + who + ' غير مستكمل', 'لا توجد سجلات ولا إفادة بعدم وجود سجل.', placeholder[0] || head);
+      }
+    }
+    creditBlock(inSection('clientCredit'), 'للعميل', 'client');
+    var blocks = {};
+    inSection('guarantorCredit').forEach(function (l) { (blocks[l.g] = blocks[l.g] || []).push(l); });
+    Object.keys(blocks).forEach(function (k) {
+      creditBlock(blocks[k], k > 0 ? 'للضامن ' + ORDINALS[k - 1] : 'للضامنين', 'g' + k);
+    });
+    if (guarantors.length) {
+      var numberedBlocks = Object.keys(blocks).filter(function (k) { return k > 0; }).length;
+      var inline = find(/(ضامن|ضمان|كفيل)[^\n]*(سكور|سجل|ائتماني)|(سكور|سجل ائتماني)[^\n]*(ضامن|ضمان|كفيل)/).length;
+      if (!Object.keys(blocks).length && !inline) {
+        add('guarantor-credit', 'critical', 'guarantors', 'السجل الائتماني للضامنين غير مذكور', 'أضف سجل كل ضامن أو اذكر أنه لا يوجد له سجل.', null, 'guarantorCredit');
+      } else if (numberedBlocks && numberedBlocks < guarantors.length) {
+        add('guarantor-credit-count', 'critical', 'guarantors', 'ضامن بدون سجل ائتماني', 'عدد الضامنين ' + guarantors.length + ' بينما المذكور سجلات ' + numberedBlocks + ' فقط.', null, 'guarantorCredit');
+      }
+    }
+    var delayed = records.filter(function (r) { return r.delayDays > 0; });
+    var cleanClaim = find(/(لا (يوجد|توجد)( اي)? (تاخير|تاخيرات|تعثر|مديونيات متعثره|متاخرات)|منتظم في السداد|ملتزم بالسداد)/)[0];
+    if (delayed.length && cleanClaim) {
+      add('delay-contradiction', 'important', 'consistency', 'تعارض بين إفادة الانتظام والتأخيرات المسجلة', 'يوجد سجل بتأخير ' + fmt(delayed[0].delayDays) + ' يوم مع عبارة تفيد بعدم وجود تأخير أو تعثر.', cleanClaim);
+    }
+
+    // ───── Monthly obligations ─────
+    var oblig = inSection('obligations'), declared = null, parts = [], totalLine = null;
+    oblig.forEach(function (l) {
+      var m = l.c.match(/^([^:\d]{2,60}):\s*(.*)$/);
+      if (!m) return;
+      var nums = parseNumbers(m[2]);
+      if (/(اجمالي|مجموع)/.test(m[1])) { if (nums.length) { declared = nums[0]; totalLine = l; } return; }
+      if (!/(العميل|زوج|النشاط|شركاء|اسره|والد|ابن|اخ)/.test(m[1])) return;
+      if (!m[2].trim()) {
+        if (/^العميل/.test(m[1])) add('obligation-empty', 'critical', 'credit', 'التزامات العميل الشهرية فارغة', 'اكتب القيمة أو «لا يوجد».', l);
+        return;
+      }
+      if (!nums.length) return;
+      var v = /\+/.test(m[2]) ? m[2].split('+').reduce(function (s, p) { return s + (firstNumber(p) || 0); }, 0) : nums[0];
+      parts.push({ label: m[1].trim(), value: v, line: l });
+    });
+    var sum = parts.reduce(function (s, p) { return s + p.value; }, 0);
+    if (declared !== null && parts.length && differs(declared, sum)) {
+      add('obligation-total', 'important', 'consistency', 'إجمالي الالتزامات لا يطابق البنود',
+        'المكتوب ' + fmt(declared) + ' بينما مجموع البنود ' + fmt(sum) + ' (' + parts.map(function (p) { return p.label + ' ' + fmt(p.value); }).join(' + ') + ').', totalLine);
+    }
+    if (!has(/(التزام|مديونيه|مديونيات|اقساط شهريه|قسط شهري)/)) {
+      add('no-obligations', 'critical', 'credit', 'الالتزامات الشهرية غير مذكورة', 'اذكر التزامات العميل الشهرية أو أنه لا توجد التزامات.', null, 'obligations');
+    }
+    var ownInst = records.filter(function (r) { return r.section === 'clientCredit' && !r.isGuarantee; })
+      .reduce(function (s, r) { return s + r.installment; }, 0);
+    var clientPart = parts.filter(function (p) { return /العميل/.test(p.label); })[0];
+    if (clientPart && ownInst && clientPart.value < ownInst && differs(clientPart.value, ownInst)) {
+      add('obligation-records', 'important', 'consistency', 'التزام العميل أقل من مجموع أقساط سجله',
+        'المكتوب ' + fmt(clientPart.value) + ' ومجموع أقساط السجلات ' + fmt(ownInst) + '. تأكد إن كانت بعض القروض منتهية ووضح ذلك.', clientPart.line);
+    }
+
+    // ───── Other itemised totals ─────
+    lines.forEach(function (l, i) {
+      if (l.section === 'obligations') return;
+      var m = l.c.match(/^((?:اجمالي|مجموع)[^:\d]{0,40}):\s*(.+)$/);
+      if (!m) return;
+      var items = [];
+      for (var j = i - 1; j >= 0; j--) {
+        var it = lines[j].c.match(/^([^:\d]{2,40}):\s*(\d[^:]*)$/);
+        if (!it || lines[j].heading || /(اجمالي|مجموع|صافي|تاريخ|رقم|مده)/.test(it[1])) break;
+        items.push(firstNumber(it[2]));
+      }
+      var stated = firstNumber(m[2]);
+      var total = items.reduce(function (s, v) { return s + v; }, 0);
+      if (items.length >= 2 && stated !== null && differs(stated, total)) {
+        add('sum-total', 'important', 'consistency', 'إجمالي لا يطابق مجموع البنود السابقة', 'المكتوب ' + fmt(stated) + ' ومجموع ' + items.length + ' بنود قبله ' + fmt(total) + '.', l);
+      }
+    });
+
+    // ───── Income, expenses, repayment capacity ─────
+    function money(re) {
+      var hits = find(re);
+      for (var i = 0; i < hits.length; i++) {
+        var m = hits[i].c.match(re);
+        var v = firstNumber(hits[i].c.slice(m.index + m[0].length));
+        if (v !== null && v >= 100) return { value: v, line: hits[i] };
+      }
+      return null;
+    }
+    var income = money(/(اجمالي الدخل|اجمالي الايرادات|الدخل الشهري|الايراد الشهري)/);
+    var sales = money(/(المبيعات الشهريه|مبيعات شهريه|اجمالي المبيعات)/);
+    var daily = money(/(المبيعات اليوميه|مبيعات يوميه|الايراد اليومي|الدخل اليومي)/);
+    var expenses = money(/(اجمالي المصروفات|اجمالي المصاريف|المصروفات الشهريه|المصاريف الشهريه|المصروفات|المصاريف)/);
+    var net = money(/(صافي الدخل|صافي الربح|صافي الارباح|صافي الايراد)/);
+
+    if (!has(/(الدخل|دخل شهري|ايراد|مبيعات|ربح|ارباح|مكسب)/)) add('no-income', 'critical', 'finance', 'لا توجد بيانات دخل أو مبيعات', 'لا يمكن مراجعة القدرة على السداد بدون الدخل أو المبيعات.', null, 'finance');
+    if (!has(/(مصروف|مصاريف|تكاليف|تكلفه التشغيل|ايجار شهري|مرتبات|اجور)/)) add('no-expenses', 'important', 'finance', 'المصروفات غير مذكورة', 'اذكر مصروفات النشاط والأسرة.', null, 'finance');
+    if (!net && !has(/(صافي|الربح الشهري|هامش (ال)?ربح|القدره علي السداد)/)) add('no-net', 'important', 'finance', 'صافي الدخل غير محدد', 'لم يظهر صافي الدخل أو هامش الربح أو القدرة على السداد.', null, 'finance');
+
+    if (income && expenses && net && differs(net.value, income.value - expenses.value)) {
+      add('net-math', 'important', 'consistency', 'صافي الدخل لا يطابق الدخل ناقص المصروفات',
+        fmt(income.value) + ' − ' + fmt(expenses.value) + ' = ' + fmt(income.value - expenses.value) + ' بينما المكتوب ' + fmt(net.value) + '.', net.line);
+    }
+    var gross = income || sales;
+    if (gross && net && net.value > gross.value) add('net-over-gross', 'important', 'consistency', 'صافي الربح أكبر من إجمالي الدخل أو المبيعات', fmt(net.value) + ' أكبر من ' + fmt(gross.value) + '.', net.line);
+    if (daily && sales && (sales.value < daily.value * 20 * 0.95 || sales.value > daily.value * 31 * 1.05)) {
+      add('daily-monthly', 'important', 'consistency', 'المبيعات اليومية لا تتناسب مع الشهرية', fmt(daily.value) + ' يومياً تعادل من ' + fmt(daily.value * 20) + ' إلى ' + fmt(daily.value * 31) + ' شهرياً، والمكتوب ' + fmt(sales.value) + '.', sales.line);
+    }
+
+    var finalLines = inSection('final');
+    var proposed = null;
+    finalLines.forEach(function (l) {
+      var m = l.c.match(new RegExp('قسط( شهري)?( قدره)?\\s*[:\\-]?\\s*(' + NUM_SRC + ')'));
+      if (m && !proposed) proposed = { value: firstNumber(m[3]), line: l };
+    });
+    if (proposed && net) {
+      var existing = declared !== null ? declared : sum;
+      if (existing + proposed.value > net.value) {
+        add('capacity', 'important', 'finance', 'الالتزامات مع القسط المقترح تتجاوز صافي الدخل',
+          'الالتزامات ' + fmt(existing) + ' + القسط ' + fmt(proposed.value) + ' = ' + fmt(existing + proposed.value) + ' وصافي الدخل ' + fmt(net.value) + '. راجع الأرقام؛ القرار يظل لك.', proposed.line);
+      }
+    }
+
+    // ───── Business inspection ─────
+    function need(rule, severity, area, re, title, why, section) {
+      if (!has(re)) add(rule, severity, area, title, why, null, section);
+    }
+    var addr = field(/(عنوان النشاط( الجغرافي)?|موقع النشاط( التفصيلي)?|العنوان)/);
+    if (addr && !addr.value) add('address', 'critical', 'business', 'عنوان النشاط فارغ', 'اكتب العنوان التفصيلي للنشاط.', addr.line, 'visit');
+    else if (!addr) need('address', 'critical', 'business', /(شارع|قريه|عزبه|ميدان|بجوار|امام|الكائن|مركز \S+)/, 'عنوان النشاط غير مذكور', 'اكتب العنوان التفصيلي للنشاط.', 'visit');
+    need('inspection', 'critical', 'business', /(زياره النشاط|تم(ت)? (زياره|معاينه)|بالمعاينه|اثناء الزياره|نتائج الزياره|تفاصيل النشاط|اليه العمل|المحل|الورشه|المصنع|المزرعه|المخزن)/, 'لا يوجد وصف لمعاينة النشاط', 'صف ما تم مشاهدته أثناء الزيارة.', 'visit');
+    need('tenure', 'important', 'business', /(منذ|خبره|سنوات|سنه|سنين|عام(ا)? )/, 'عمر النشاط أو الخبرة غير مذكور', 'اذكر منذ متى يعمل العميل في النشاط.', 'visit');
+    need('premises', 'important', 'business', /(ملك|مملوك|ايجار|مستاجر|تمليك|حيازه)/, 'حيازة مقر النشاط غير مذكورة', 'اذكر إن كان المقر ملكاً أم إيجاراً ولمن.', 'visit');
+    need('stock', 'important', 'business', /(مخزون|بضاعه|بضائع|خامات|معدات|ماكينات|رءوس|روس (مواشي|ماشيه)|مواشي|اصول)/, 'المخزون أو الأصول غير موصوفة', 'صف المخزون أو المعدات وقيمتها التقريبية.', 'visit');
+    need('traffic', 'optional', 'business', /(حركه|زبائن|عملاء|اقبال|رواج)/, 'حركة البيع أثناء الزيارة غير موصوفة', 'وصف الحركة يساعد قارئ التقرير على تقييم النشاط.', 'visit');
+    if (activity && activity.value) {
+      var mainAct = field(/(النشاط الرئيسي)/), basicAct = field(/(النشاط الاساسي)/);
+      if (mainAct && basicAct && mainAct.value && basicAct.value && mainAct.line !== basicAct.line) {
+        var words = function (s) { return s.split(/[\s\/،,\-–]+/).map(function (w) { return w.replace(/^(و)?ال/, ''); }).filter(function (w) { return w.length > 2; }); };
+        var other = words(mainAct.value);
+        if (!words(basicAct.value).some(function (w) { return other.indexOf(w) >= 0; })) {
+          add('activity-mismatch', 'important', 'consistency', 'وصف النشاط مختلف بين موضعين', '«' + basicAct.value.slice(0, 40) + '» في البيانات و«' + mainAct.value.slice(0, 40) + '» في الزيارة.', mainAct.line);
+        }
+      }
+    }
+
+    // ───── Documents, inquiries, final assessment ─────
+    need('documents', 'important', 'docs', /(مستند|سجل تجاري|بطاقه ضريبيه|رخصه|عقد|كشف حساب|ايصال|فواتير|حيازه زراعيه)/, 'المستندات غير مذكورة', 'اذكر المستندات المقدمة والمطلوبة.', 'docs');
+    need('relationship', 'important', 'docs', /(صله (ال)?قرابه|فحص القرابه|الدلتا)/, 'نتيجة فحص صلة القرابة غير مذكورة', 'اذكر نتيجة الفحص على نظام الشركة.', 'relationship');
+    var relBody = inSection('relationship');
+    if (relBody.length && !relBody.some(function (l) { return !l.heading && l.c; })) add('relationship-empty', 'important', 'docs', 'قسم نتيجة الفحص فارغ', 'العنوان موجود بدون نتيجة.', relBody[0]);
+    need('field-inquiry', 'optional', 'docs', /(استعلام ميداني|بالسؤال|سؤال الجيران|الجيران|الموردين|المورد|اهل المنطقه|تم الاستعلام)/, 'الاستعلام الميداني غير مذكور', 'يمكن ذكر نتيجة سؤال الجيران أو الموردين.', 'docs');
+
+    var verdict = field(/(^تقييم العميل|^التوصيه|^الراي النهائي)/);
+    var finalBody = finalLines.filter(function (l) {
+      return !l.heading && l.c && !/(القائم(ه)? بالزياره)/.test(l.c) && !/^(تقييم العميل|التوصيه)\s*:?$/.test(l.c);
+    });
+    if (!(verdict && verdict.value) && !finalBody.length) {
+      add('no-final', 'critical', 'customer', 'التقييم النهائي غير مكتوب', 'اكتب تقييمك وتوصيتك. الفاحص لا يقترح قراراً.', verdict ? verdict.line : null, 'final');
+    }
+
+    // ───── Empty labels and placeholders ─────
+    lines.forEach(function (l, i) {
+      if (/(\.{4,}|…{2,}|؟{2,}|\?{2,}|x{3,}|_{3,})/i.test(l.raw)) add('placeholder', 'important', 'language', 'جزء غير مستكمل', 'يوجد رمز يدل على بيان لم يُكتب.', l);
+      var m = l.c.match(/^(تقييم العمليات|قيمه التجديد|النشاط الرئيسي|المبلغ المقترح|القسط)\s*:\s*$/);
+      var next = lines[i + 1];
+      if (m && (!next || !next.c || next.heading)) add('empty-label', 'important', 'language', 'حقل بدون قيمة: ' + l.raw.trim().slice(0, 40), 'العنوان مكتوب بدون بيان.', l);
+    });
+
+    checkLanguage(lines, add);
+
+    var order = { critical: 0, important: 1, optional: 2 };
+    findings.sort(function (a, b) { return order[a.severity] - order[b.severity] || (a.line || 1e9) - (b.line || 1e9); });
+    return { findings: findings, words: (all.match(/\S+/g) || []).length, guarantors: guarantors.length, records: records.length };
+  }
+
+  function checkLanguage(lines, add) {
+    var typos = { 'انشاء الله': 'إن شاء الله', 'إنشاء الله': 'إن شاء الله', 'لاكن': 'لكن', 'هاذا': 'هذا', 'هاذه': 'هذه', 'ذالك': 'ذلك', 'اللذى': 'الذي', 'إلى حين ما': 'إلى حين', 'مبلع': 'مبلغ', 'العمبل': 'العميل', 'النشلط': 'النشاط', 'الزباره': 'الزيارة', 'الزيارةة': 'الزيارة', 'الأئتماني': 'الائتماني', 'الإئتماني': 'الائتماني' };
+    // Common dropped hamza / taa marbuta; reported once as a single optional note.
+    var soft = { 'اداره': 'إدارة', 'الاداره': 'الإدارة', 'الحاله': 'الحالة', 'الشركه': 'الشركة', 'الزياره': 'الزيارة', 'نتيجه': 'نتيجة', 'اجمالي': 'إجمالي', 'الشهريه': 'الشهرية', 'اسماء': 'أسماء', 'القرابه': 'القرابة', 'زياره': 'زيارة', 'اقساط': 'أقساط' };
+    var L = '\u0621-\u065F';
+    var softFound = [], softLine = null, repeated = {};
+    var arabicDigits = null, latinDigits = null;
+
+    lines.forEach(function (l) {
+      var raw = l.raw;
+      Object.keys(typos).forEach(function (w) {
+        if (new RegExp('(^|[^' + L + '])' + w + '($|[^' + L + '])').test(raw)) add('typo', 'optional', 'language', 'خطأ إملائي: ' + w, 'المقترح: ' + typos[w] + '.', l);
+      });
+      (raw.match(/[\u0621-\u065F]+/g) || []).forEach(function (w) {
+        var bare = w.replace(/^و/, '');
+        if (soft.hasOwnProperty(bare) && softFound.indexOf(bare) < 0) { softFound.push(bare); softLine = softLine || l; }
+      });
+      var dup = raw.match(new RegExp('(^|\\s)([' + L + ']{2,})[ \\t]+\\2(?=$|[\\s،.,])'));
+      if (dup) add('dup-word', 'optional', 'language', 'كلمة مكررة: ' + dup[2], 'تكررت الكلمة مرتين متتاليتين.', l);
+      if (/([\u0621-\u064A])\1{3,}/.test(raw)) add('stretched', 'optional', 'language', 'حروف مكررة', 'يوجد حرف مكرر أكثر من اللازم.', l);
+      if (/([،,؛:!؟?])\1+|(^|[^.])\.\.($|[^.])/.test(raw)) add('punct', 'optional', 'language', 'علامات ترقيم مكررة', 'راجع علامات الترقيم في السطر.', l);
+      if ((raw.match(/\(/g) || []).length !== (raw.match(/\)/g) || []).length) add('parens', 'optional', 'language', 'أقواس غير مكتملة', 'عدد أقواس الفتح لا يساوي أقواس الإغلاق.', l);
+      var longest = l.n.split(/[.!؟?؛]/).reduce(function (m, s) { return Math.max(s.split(' ').length, m); }, 0);
+      if (longest > 60) add('long', 'optional', 'language', 'جملة أو فقرة طويلة جداً', 'تقسيمها إلى نقاط يسهل القراءة (' + longest + ' كلمة متصلة).', l);
+      if (l.c.length > 35) {
+        if (repeated[l.c]) add('dup-line', 'important', 'language', 'سطر مكرر', 'نفس النص مكتوب أيضاً في السطر ' + repeated[l.c] + '.', l);
+        else repeated[l.c] = l.no;
+      }
+      if (/[٠-٩]/.test(raw)) arabicDigits = arabicDigits || l;
+      if (/\d/.test(raw)) latinDigits = latinDigits || l;
+    });
+    if (softFound.length) {
+      add('hamza', 'optional', 'language', 'همزات وتاء مربوطة', softFound.map(function (w) { return w + ' ← ' + soft[w]; }).join('، ') + '.', softLine);
+    }
+    if (arabicDigits && latinDigits) add('mixed-digits', 'optional', 'language', 'خلط بين الأرقام العربية والإنجليزية', 'يفضل توحيد شكل الأرقام في التقرير.', arabicDigits);
+    var blank = 0;
+    for (var i = 0; i < lines.length; i++) {
+      blank = lines[i].n ? 0 : blank + 1;
+      if (blank === 4 && lines.slice(i + 1).some(function (l) { return l.n; })) {
+        add('blank-lines', 'optional', 'language', 'مسافات فارغة كبيرة', 'يوجد أكثر من ثلاثة أسطر فارغة متتالية.', lines[i]);
+        break;
+      }
+    }
+  }
+
+  return { analyze: analyze, normalize: normalize, parseNumbers: parseNumbers, SECTIONS: SECTIONS, AREAS: AREAS };
+});
