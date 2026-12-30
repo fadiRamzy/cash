@@ -45,6 +45,7 @@ button.small{font-size:12px;padding:5px 12px}
 .item .actions{margin-top:8px}
 .finding-select{display:flex;align-items:center;gap:6px;font-size:13px;margin:8px 0 4px;cursor:pointer}
 .structured p{font-size:13px}
+.apply-status{font-weight:700;color:#23704A;margin-bottom:10px;min-height:22px}
 .suggestion-label{font-size:12.5px;font-weight:700;margin-top:8px}
 textarea.suggestion-input{min-height:56px;padding:8px 10px;font-size:13px;line-height:1.8}
 .dismissed{opacity:.65}
@@ -88,6 +89,7 @@ summary{cursor:pointer;color:#67728A}
       <p class="hint">حدد الملاحظات المطلوب تصحيحها وعدّل «التعديل المقترح» إن لزم ثم اختر «تطبيق التعديل» لكل ملاحظة أو «تطبيق الملاحظات المحددة» للكل. «تجاهل» يخفي الملاحظة فقط دون تغيير التقرير، ويبقى الأصلي دون تغيير دائماً.</p>
       <div class="actions"><button id="applySelected">تطبيق الملاحظات المحددة</button></div>
       <div id="verdict" class="verdict"></div>
+      <div id="applyStatus" class="apply-status" role="status"></div>
       <div id="areas" class="areas"></div>
       <div id="findings"></div>
       <div id="dismissed"></div>
