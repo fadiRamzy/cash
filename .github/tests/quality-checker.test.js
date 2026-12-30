@@ -292,6 +292,139 @@ test('family relationships name whose relative each person is', () => {
   assert.strictEqual(f.applyMode, 'insert-after');
 });
 
+test('clear guarantor relationship in different Arabic wording is not flagged', () => {
+  const variants = [
+    '1. خالد احمد علي (شقيق العميل)',
+    '1. خالد احمد علي وهو اخو العميل',
+    '1. خالد احمد علي، صديق العميل',
+    '1. خالد احمد علي اخ العميل',
+    '1. خالد احمد علي : قريب العميل',
+    '1. شقيق العميل خالد احمد علي',
+    '1. اخو العميل ويدعى / خالد احمد علي',
+    '1. خالد احمد علي - صلة القرابة بالعميل : ابن عم العميل',
+  ];
+  for (const v of variants) {
+    const t = GOOD.replace('1. خالد احمد علي - اخ العميل', v);
+    hasNot(t, 'guarantor-relation');
+    assert.strictEqual(Checker.analyze(t, { today }).guarantors, 1, v);
+  }
+});
+
+test('relationship clearly explained only in the relationship result is not flagged again', () => {
+  const bare = GOOD.replace('1. خالد احمد علي - اخ العميل', '1. خالد احمد علي');
+  const statements = [
+    'تبين بالفحص ان خالد احمد علي هو شقيق العميل',
+    'الضامن خالد احمد علي صديق العميل منذ سنوات',
+    'نتيجة الفحص : الضامن اخو العميل',
+    'خالد احمد علي وهو ابن عم العميل',
+    'تبين عدم وجود صلة قرابة بين العميل والضامن خالد احمد علي',
+  ];
+  for (const s of statements) {
+    const t = bare.replace('لا توجد صلة قرابة', s);
+    hasNot(t, 'guarantor-relation');
+    hasNot(t, 'relationship');
+    hasNot(t, 'relationship-empty');
+  }
+  // Name-before-relation in the result is also picked up by the family parser.
+  const fam = Checker.analyze('نتيجة الفحص ( صلة القرابة ) :\nخالد احمد علي وهو شقيق العميل', { today });
+  assert.strictEqual(fam.relationships[0].relation, 'شقيق العميل');
+  assert.strictEqual(fam.relationships[0].name, 'خالد احمد علي');
+  const cousin = Checker.analyze('نتيجة الفحص ( صلة القرابة ) :\nابن عم الضامن ويدعى / كريم سامي محمود', { today });
+  assert.strictEqual(cousin.relationships[0].relation, 'ابن الضامن');
+});
+
+test('truly missing or ambiguous guarantor relationship is still flagged', () => {
+  const bare = GOOD.replace('1. خالد احمد علي - اخ العميل', '1. خالد احمد علي');
+  // A bare "صلة" without saying what it is stays ambiguous.
+  has(GOOD.replace('1. خالد احمد علي - اخ العميل', '1. خالد احمد علي - له صلة بالعميل'), 'guarantor-relation');
+  // No relationship anywhere, and an empty result heading.
+  has(bare.replace('لا توجد صلة قرابة\n', ''), 'guarantor-relation');
+  has(bare.replace('لا توجد صلة قرابة\n', ''), 'relationship-empty');
+  // No result section at all.
+  has(bare.replace('نتيجة الفحص ( صلة القرابة ) :\nلا توجد صلة قرابة\n', ''), 'relationship');
+  // A second guarantor without a stated relationship is flagged by name, even
+  // when the first guarantor's relationship is clear...
+  const two = GOOD.replace('1. خالد احمد علي - اخ العميل', '1. خالد احمد علي - اخ العميل\n2. محمود سيد حسن');
+  const flagged = run(two).filter((f) => f.rule === 'guarantor-relation');
+  assert.strictEqual(flagged.length, 1);
+  assert.ok(flagged[0].title.includes('محمود سيد حسن'));
+  // ...and a generic "الضامن شقيق العميل" does not clear him when there are two guarantors.
+  has(two.replace('لا توجد صلة قرابة', 'تبين بالفحص ان الضامن شقيق العميل'), 'guarantor-relation');
+});
+
+test('cosmetic blank lines are not flagged; genuinely harmful formatting still is', () => {
+  hasNot(GOOD + '\n\n\n\n\n\n', 'blank-lines');
+  hasNot(GOOD.replace('اسم العميل : محمد احمد علي', 'اسم العميل  :   محمد    احمد   علي'), 'blank-lines');
+  assert.deepStrictEqual(run(GOOD + '\n\n\n\n\n').filter((f) => f.rule === 'blank-lines'), []);
+  // A single very long sentence with no break genuinely harms readability.
+  const words = 'يصف التقرير حركة النشاط وتفاصيل المخزون والعملاء والبضاعة والمعاملات اليومية في السوق المحلي بشكل مفصل ويذكر الملاحظات'.split(' ');
+  const sentence = Array.from({ length: 130 }, (_, i) => words[i % words.length]).join(' ');
+  has(GOOD + '\n' + sentence, 'long');
+  // Unbalanced parentheses materially affect understanding.
+  has(GOOD + '\nالقرض (غير مكتمل الاقواس', 'parens');
+});
+
+test('credit record fields are reported individually, only the actually missing ones', () => {
+  const recFields = (t) => run(t).filter((f) => f.rule === 'record-fields');
+  // Only installment missing → installment only.
+  let out = recFields(GOOD.replace('قسط شهرى : 7,000\n', ''));
+  assert.strictEqual(out.length, 1);
+  assert.strictEqual(out[0].wanted, 'استكمل القسط الشهري للسجل.');
+  assert.deepStrictEqual(out[0].missingFields, ['القسط الشهري']);
+  assert.ok(!out[0].wanted.includes('المبلغ') && !out[0].wanted.includes('تاريخ المنح'));
+  assert.ok(out[0].title.includes('بنك مصر') && out[0].title.includes('للعميل'), out[0].title);
+  // Only amount missing → amount only.
+  out = recFields(GOOD.replace('مبلغ القرض : 150,000 / 24\n', ''));
+  assert.strictEqual(out.length, 1);
+  assert.strictEqual(out[0].wanted, 'استكمل مبلغ القرض للسجل.');
+  assert.deepStrictEqual(out[0].missingFields, ['مبلغ القرض']);
+  // Only grant date missing → date only.
+  out = recFields(GOOD.replace('تاريخ المنح : 01/03/2025\n', ''));
+  assert.strictEqual(out.length, 1);
+  assert.strictEqual(out[0].wanted, 'استكمل تاريخ المنح للسجل.');
+  assert.deepStrictEqual(out[0].missingFields, ['تاريخ المنح']);
+  // Two missing fields → exactly those two.
+  out = recFields(GOOD.replace('مبلغ القرض : 150,000 / 24\n', '').replace('قسط شهرى : 7,000\n', ''));
+  assert.strictEqual(out.length, 1);
+  assert.deepStrictEqual(out[0].missingFields, ['مبلغ القرض', 'القسط الشهري']);
+  assert.strictEqual(out[0].wanted, 'استكمل مبلغ القرض والقسط الشهري للسجل.');
+  assert.ok(!out[0].explanation.includes('تاريخ المنح'));
+});
+
+test('credit records are checked independently per record and borrower/guarantor', () => {
+  const recFields = (t) => run(t).filter((f) => f.rule === 'record-fields');
+  // Client record missing only its installment; the guarantor's own record
+  // missing only its amount — two separate, correctly labelled findings.
+  const t = GOOD
+    .replace('قسط شهرى : 7,000\n', '')
+    .replace('لا يوجد سجل ائتماني', 'الشركة : بنك القاهرة\nتاريخ المنح : 02/01/2026\nقسط شهرى : 3,000');
+  const out = recFields(t);
+  assert.strictEqual(out.length, 2);
+  assert.ok(out[0].title.includes('للعميل') && out[0].title.includes('بنك مصر'));
+  assert.deepStrictEqual(out[0].missingFields, ['القسط الشهري']);
+  assert.ok(out[1].title.includes('للضامن') && out[1].title.includes('بنك القاهره'), out[1].title);
+  assert.deepStrictEqual(out[1].missingFields, ['مبلغ القرض']);
+  // A second, complete client record adds no finding; a second incomplete one
+  // is reported under its own bank, not merged with the first.
+  const second = 'الشركة : بنك الاسكندرية\nتاريخ المنح : 05/05/2026\nمبلغ القرض : 80,000 / 12\nقسط شهرى : 7,200';
+  hasNot(GOOD.replace('قسط شهرى : 7,000', 'قسط شهرى : 7,000\n' + second), 'record-fields');
+  const secondBad = recFields(GOOD.replace('قسط شهرى : 7,000', 'قسط شهرى : 7,000\nالشركة : بنك الاسكندرية\nقسط شهرى : 7,200'));
+  assert.strictEqual(secondBad.length, 1);
+  assert.ok(secondBad[0].title.includes('بنك الاسكندريه'));
+  assert.deepStrictEqual(secondBad[0].missingFields, ['مبلغ القرض', 'تاريخ المنح']);
+});
+
+test('valid alternative credit-record formats are not treated as missing', () => {
+  const alt = GOOD
+    .replace('تاريخ المنح : 01/03/2025', 'تاريخ المنح : 01 مارس 2025')
+    .replace('مبلغ القرض : 150,000 / 24', 'قيمة التمويل : 150 ألف جنيه / 24')
+    .replace('قسط شهرى : 7,000', 'الدفعة الشهرية : 7,000 جنيه');
+  hasNot(alt, 'record-fields');
+  hasNot(alt, 'record-date');
+  hasNot(GOOD.replace('تاريخ المنح : 01/03/2025', 'تاريخ المنح : 01.03.2025'), 'record-fields');
+  hasNot(GOOD.replace('تاريخ المنح : 01/03/2025', 'تاريخ المنح : مارس 01 2025'), 'record-fields');
+});
+
 test('hostile and large input finishes quickly; no network or storage in the feature', () => {
   const t = Date.now();
   run(('1,'.repeat(5000) + ' ( قسط ' + ' '.repeat(5000) + '.'.repeat(5000) + '\n').repeat(10) + GOOD.repeat(20));
