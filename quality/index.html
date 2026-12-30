@@ -45,6 +45,7 @@ button.small{font-size:12px;padding:5px 12px}
 .item .actions{margin-top:8px}
 .finding-select{display:flex;align-items:center;gap:6px;font-size:13px;margin:8px 0 4px;cursor:pointer}
 .structured p{font-size:13px}
+.structured p.wanted{color:#143C73}
 .apply-status{font-weight:700;color:#23704A;margin-bottom:10px;min-height:22px}
 .suggestion-label{font-size:12.5px;font-weight:700;margin-top:8px}
 textarea.suggestion-input{min-height:56px;padding:8px 10px;font-size:13px;line-height:1.8}
@@ -56,6 +57,15 @@ summary{cursor:pointer;color:#67728A}
 #toast.show{opacity:1}
 @media(min-width:900px){#results{grid-template-columns:1fr 1fr}}
 #results{display:grid;gap:18px;align-items:start}
+@media(max-width:899px){
+  #results{display:flex;flex-direction:column;gap:14px}
+  #results>section:nth-child(2){order:-1}
+  main{padding:12px;gap:14px}
+  .card{padding:14px}
+  button{min-height:44px;padding:11px 16px}
+  .item p{overflow-wrap:anywhere}
+}
+@media(max-width:640px){textarea{font-size:16px;line-height:1.7}}
 </style>
 </head>
 <body>
